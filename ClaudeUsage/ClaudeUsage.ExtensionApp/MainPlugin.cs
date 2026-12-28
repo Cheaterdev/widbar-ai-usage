@@ -144,7 +144,7 @@ public sealed partial class MainPlugin :
             _buckets = [];
             _weekStart = null;
             _filter = null;
-            if (previous.Provider != _settings.Provider || !Provider.CanSignIn)
+            if (previous.Provider != _settings.Provider || Provider.EstimatesMissingLimits)
             {
                 _plan = null;
                 _planFetchedAt = DateTime.MinValue;
@@ -204,7 +204,7 @@ public sealed partial class MainPlugin :
             await provider.EnsurePricesAsync();
             if (generation != _generation) return;
             // Real plan limits: at most every 5 minutes, and never while a sign-in is open.
-            if ((!provider.CanSignIn || !_signingIn) && DateTime.UtcNow - _planFetchedAt > TimeSpan.FromMinutes(Math.Max(5, _settings.RefreshMinutes)))
+            if (!_signingIn && DateTime.UtcNow - _planFetchedAt > TimeSpan.FromMinutes(Math.Max(5, _settings.RefreshMinutes)))
             {
                 var plan = await provider.FetchPlanAsync(folder);
                 if (generation != _generation) return;
@@ -212,10 +212,20 @@ public sealed partial class MainPlugin :
                 // A transient error keeps the last good numbers on screen.
                 if (plan.State != PlanState.Error || _plan?.State != PlanState.Ok) _plan = plan;
             }
-            // The weekly window started 7 days before it resets.
-            var weekStart = _plan?.Limits?.WeekResets?.ToLocalTime().DateTime.AddDays(-7);
+            // The longer window (usually a week) started that many days before it resets.
+            var weekStart = _plan?.Limits?.WeekResets?.ToLocalTime().DateTime.AddDays(-_plan.Limits.WeekDays);
             var sync = _settings.SyncFolder;
-            var buckets = await Task.Run(() => UsageReader.ReadBuckets(provider, folder, sync));
+            // With a shared folder, every service that has logs here is shared.
+            var others = new List<(IUsageProvider, string?)>();
+            if (!string.IsNullOrWhiteSpace(sync))
+                foreach (var other in Providers.All)
+                {
+                    var root = _settings.FolderFor(other.Id);
+                    if (other == provider || !Directory.Exists(root ?? other.DefaultRoot)) continue;
+                    await other.EnsurePricesAsync();
+                    others.Add((other, root));
+                }
+            var buckets = await Task.Run(() => UsageReader.ReadBuckets(provider, folder, sync, others));
             if (generation != _generation) return;
             _buckets = buckets;
             _weekStart = weekStart;
@@ -234,9 +244,6 @@ public sealed partial class MainPlugin :
         catch { }
     }
 
-    // Claude Code's official page (download and install instructions).
-    private static void OpenClaudeCodeSite() => OpenUrl("https://claude.com/claude-code");
-
     private void Recompute()
     {
         _snapshot = UsageReader.Aggregate(_buckets, _weekStart);
@@ -254,7 +261,7 @@ public sealed partial class MainPlugin :
             return;
         }
         _g1?.Set(v.Session, ArcRing.CoralHot, _plan?.Limits?.SessionResets);
-        _g2?.Set(v.Week, ArcRing.BlueHot, _plan?.Limits?.WeekResets);
+        _g2?.Set(v.Week, ArcRing.BlueHot, _plan?.Limits?.WeekResets, WeekName(_plan?.Limits));
         _g3?.Set(v.Day, ArcRing.TealHot);
     }
 
@@ -269,7 +276,7 @@ public sealed partial class MainPlugin :
         {
             session = pl.SessionPct;
             week = pl.WeekPct;
-            if (!Provider.CanSignIn && _snapshot is { } s)
+            if (Provider.EstimatesMissingLimits && _snapshot is { } s)
             {
                 if (!pl.HasSession) session = Percent(s.Last5Hours, st.SessionLimitM, st.IncludeCacheReads);
                 if (!pl.HasWeek) week = Percent(s.Last7Days, st.WeekLimitM, st.IncludeCacheReads);
@@ -311,7 +318,7 @@ public sealed partial class MainPlugin :
     {
         _signingIn = true;
         RenderFlyout();
-        await PlanUsage.SignInAsync();
+        await Provider.SignInAsync(_settings.FolderFor(Provider.Id));
         _signingIn = false;
         _planFetchedAt = DateTime.MinValue;
         await RefreshAsync();
@@ -426,7 +433,8 @@ public sealed partial class MainPlugin :
         if (_plan?.Limits is { } pl)
         {
             if (pl.HasSession) Ring(0, L("5-hour limit"), pl.SessionPct, Reset(pl.SessionResets), ArcRing.Coral, pl.SessionResets, TimeSpan.FromHours(5));
-            if (pl.HasWeek) Ring(1, L("Weekly limit"), pl.WeekPct, Reset(pl.WeekResets), ArcRing.Blue, pl.WeekResets, TimeSpan.FromDays(7));
+            if (pl.HasWeek) Ring(1, pl.WeekDays == 7 ? L("Weekly limit") : L("{0}-day limit", pl.WeekDays), pl.WeekPct,
+                Reset(pl.WeekResets), ArcRing.Blue, pl.WeekResets, TimeSpan.FromDays(pl.WeekDays));
         }
         else
         {
@@ -434,7 +442,8 @@ public sealed partial class MainPlugin :
             Ring(1, L("7 days"), Percent(s.Last7Days, _settings.WeekLimitM), Local(s.Last7Days, _settings.WeekLimitM), ArcRing.Blue);
         }
         if (TodayShare(out var weekPart, out var allowance) is { } dayPct)
-            Ring(2, L("Today"), dayPct, L("{0}% of weekly limit", $"{weekPart:0.#}") + "\n" + L("Allowance {0}% / day", $"{allowance:0.#}"), ArcRing.Teal);
+            Ring(2, L("Today"), dayPct, (_plan?.Limits?.WeekDays is { } span && span != 7
+                ? L("{0}% of {1}-day limit", $"{weekPart:0.#}", span) : L("{0}% of weekly limit", $"{weekPart:0.#}")) + "\n" + L("Allowance {0}% / day", $"{allowance:0.#}"), ArcRing.Teal);
         else
             Ring(2, L("Today"), Percent(s.Today, _settings.DayLimitM), Local(s.Today, _settings.DayLimitM), ArcRing.Teal);
         p.Add(row);
@@ -544,29 +553,31 @@ public sealed partial class MainPlugin :
 
         if (_plan?.State == PlanState.NeedsSignIn || (_plan?.State == PlanState.Error && _plan.Limits is null))
         {
-            var missing = _plan.State == PlanState.NeedsSignIn && PlanUsage.ClaudeExe() is null;
+            var missing = _plan.State == PlanState.NeedsSignIn && provider.ToolPath() is null;
             var msg = new TextBlock
             {
                 Text = missing
-                    ? L("Claude Code was not found on this computer. Install it to show your real plan limits. Until then the rings use the budgets from settings.")
+                    ? L("{0} was not found on this computer. Install it to show your real plan limits. Until then the rings use the budgets from settings.", provider.ToolName)
                     : _plan.State == PlanState.NeedsSignIn
-                    ? L("Sign in to Claude to show your real plan limits. Until then the rings use the budgets from settings.")
+                    ? L("Sign in to {0} to show your real plan limits. Until then the rings use the budgets from settings.", provider.Name)
+                    : provider.EstimatesMissingLimits && _plan.Message is null
+                    ? L("No {0} limits recorded yet. Use {0} once to see them. Showing local estimates.", provider.ToolName)
                     : L("Couldn't read plan limits ({0}). Showing local estimates.", _plan.Message ?? provider.ToolName),
                 TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.7,
             };
             p.Add(msg);
             if (missing)
             {
-                var get = new Button { Content = L("Get Claude Code") };
-                get.Click += (_, _) => OpenClaudeCodeSite();
+                var get = new Button { Content = L("Get {0}", provider.ToolName) };
+                get.Click += (_, _) => OpenUrl(provider.InstallUrl);
                 p.Add(get);
             }
             else if (_plan.State == PlanState.NeedsSignIn)
             {
                 var btn = new Button
                 {
-                    Content = _signingIn ? L("Waiting for sign-in…") : L("Sign in to Claude"),
-                    IsEnabled = !_signingIn && PlanUsage.ClaudeExe() is not null,
+                    Content = _signingIn ? L("Waiting for sign-in…") : L("Sign in to {0}", provider.Name),
+                    IsEnabled = !_signingIn && provider.ToolPath() is not null,
                 };
                 btn.Click += async (_, _) => await SignInFlowAsync();
                 p.Add(btn);

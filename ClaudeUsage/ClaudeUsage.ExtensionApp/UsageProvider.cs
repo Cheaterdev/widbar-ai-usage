@@ -25,9 +25,16 @@ public interface IUsageProvider
     // File name prefix in the shared folder, so services never mix.
     string SyncPrefix { get; }
 
-    // True when real plan limits need a sign-in (Claude). False when they are
-    // read from local files (OpenAI): there is then nothing to sign in to.
-    bool CanSignIn { get; }
+    // True when a limit the plan does not report is filled with a local estimate.
+    bool EstimatesMissingLimits { get; }
+
+    // The tool's program, or null when it is not installed; InstallUrl says where to get it.
+    string? ToolPath();
+    string InstallUrl { get; }
+
+    // The tool's own browser sign-in, and who it is signed in as.
+    Task SignInAsync(string? root);
+    Task<AccountInfo?> ReadAccountAsync(string? root);
 
     // Loads cached prices and refreshes them when they are old.
     Task EnsurePricesAsync();

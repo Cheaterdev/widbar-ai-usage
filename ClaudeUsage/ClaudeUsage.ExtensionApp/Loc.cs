@@ -82,7 +82,6 @@ internal static class Loc
             d[key] = [uk, de, es, fr, it];
 
         R("{0} usage", "Використання {0}", "{0}-Nutzung", "Uso de {0}", "Utilisation de {0}", "Utilizzo di {0}");
-        R("Claude", "Claude", "Claude", "Claude", "Claude", "Claude");
         R("Usage", "Використання", "Nutzung", "Uso", "Usage", "Utilizzo");
         R("Reading usage…", "Читаю використання…", "Nutzung wird gelesen …", "Leyendo el uso…", "Lecture de l'utilisation…", "Lettura dell'utilizzo…");
         R("No {0} usage found in the last 30 days.\nLooked in: {1}",
@@ -104,6 +103,15 @@ internal static class Loc
             "Dossier partagé inaccessible. Les autres ordinateurs ne sont pas inclus. Vérifiez le réseau ou le VPN (par exemple Tailscale).",
             "Cartella condivisa non raggiungibile. Gli altri computer non sono inclusi. Controlla la rete o la VPN (ad esempio Tailscale).");
         R("{0} weekly limit","Тижневий ліміт {0}", "{0}-Wochenlimit", "Límite semanal de {0}", "Limite hebdomadaire {0}", "Limite settimanale {0}");
+        R("{0}-day limit", "Ліміт {0} днів", "{0}-Tage-Limit", "Límite de {0} días", "Limite de {0} jours", "Limite di {0} giorni");
+        R("{0}d", "{0}д", "{0}T", "{0}d", "{0}j", "{0}g");
+        R("{0}% of {1}-day limit", "{0}% від {1} днів", "{0}% des {1}-Tage-Limits", "{0}% del límite de {1} días", "{0}% de la limite de {1} j", "{0}% del limite di {1} giorni");
+        R("No {0} limits recorded yet. Use {0} once to see them. Showing local estimates.",
+            "Ліміти {0} ще не записані. Скористайтеся {0} один раз, щоб їх побачити. Показано локальні оцінки.",
+            "Noch keine {0}-Limits erfasst. Nutze {0} einmal, um sie zu sehen. Es werden lokale Schätzungen angezeigt.",
+            "Aún no hay límites de {0}. Usa {0} una vez para verlos. Se muestran estimaciones locales.",
+            "Aucune limite {0} enregistrée. Utilisez {0} une fois pour les voir. Estimations locales affichées.",
+            "Nessun limite di {0} registrato. Usa {0} una volta per vederli. Mostro stime locali.");
         R("Weekly limit","Ліміт тижня", "Wochenlimit", "Límite semanal", "Limite hebdomadaire", "Limite settimanale");
         R("5 hours", "5 годин", "5 Stunden", "5 horas", "5 heures", "5 ore");
         R("7 days", "7 днів", "7 Tage", "7 días", "7 jours", "7 giorni");
@@ -111,12 +119,12 @@ internal static class Loc
         R("Today", "Сьогодні", "Heute", "Hoy", "Aujourd'hui", "Oggi");
         R("Estimated API cost", "Орієнтовна вартість API", "Geschätzte API-Kosten", "Costo estimado de la API", "Coût estimé de l'API", "Costo API stimato");
         R("{0} tokens", "{0} токенів", "{0} Tokens", "{0} tokens", "{0} jetons", "{0} token");
-        R("Sign in to Claude to show your real plan limits. Until then the rings use the budgets from settings.",
-            "Увійдіть у Claude, щоб бачити реальні ліміти плану. Доти кільця використовують бюджети з налаштувань.",
-            "Melde dich bei Claude an, um deine echten Planlimits zu sehen. Bis dahin nutzen die Ringe die Budgets aus den Einstellungen.",
-            "Inicia sesión en Claude para ver los límites reales de tu plan. Hasta entonces, los anillos usan los presupuestos de los ajustes.",
-            "Connectez-vous à Claude pour afficher les limites réelles de votre forfait. D'ici là, les anneaux utilisent les budgets des paramètres.",
-            "Accedi a Claude per vedere i limiti reali del tuo piano. Fino ad allora gli anelli usano i budget delle impostazioni.");
+        R("Sign in to {0} to show your real plan limits. Until then the rings use the budgets from settings.",
+            "Увійдіть у {0}, щоб бачити реальні ліміти плану. Доти кільця використовують бюджети з налаштувань.",
+            "Melde dich bei {0} an, um deine echten Planlimits zu sehen. Bis dahin nutzen die Ringe die Budgets aus den Einstellungen.",
+            "Inicia sesión en {0} para ver los límites reales de tu plan. Hasta entonces, los anillos usan los presupuestos de los ajustes.",
+            "Connectez-vous à {0} pour afficher les limites réelles de votre forfait. D'ici là, les anneaux utilisent les budgets des paramètres.",
+            "Accedi a {0} per vedere i limiti reali del tuo piano. Fino ad allora gli anelli usano i budget delle impostazioni.");
         R("Couldn't read plan limits ({0}). Showing local estimates.",
             "Не вдалося прочитати ліміти плану ({0}). Показано локальні оцінки.",
             "Planlimits konnten nicht gelesen werden ({0}). Lokale Schätzungen werden angezeigt.",
@@ -124,7 +132,7 @@ internal static class Loc
             "Impossible de lire les limites du forfait ({0}). Estimations locales affichées.",
             "Impossibile leggere i limiti del piano ({0}). Mostro stime locali.");
         R("Waiting for sign-in…", "Очікуємо вхід…", "Warte auf Anmeldung …", "Esperando el inicio de sesión…", "En attente de connexion…", "In attesa dell'accesso…");
-        R("Sign in to Claude", "Увійти в Claude", "Bei Claude anmelden", "Iniciar sesión en Claude", "Se connecter à Claude", "Accedi a Claude");
+        R("Sign in to {0}", "Увійти в {0}", "Bei {0} anmelden", "Iniciar sesión en {0}", "Se connecter à {0}", "Accedi a {0}");
         R("Claude Code (claude.exe) was not found; install it to sign in.",
             "Claude Code (claude.exe) не знайдено; встановіть його, щоб увійти.",
             "Claude Code (claude.exe) wurde nicht gefunden; installiere es, um dich anzumelden.",
@@ -171,13 +179,13 @@ internal static class Loc
             "Nutzung und Limits aus diesem KI-Tool auf diesem Computer lesen.", "Leer el uso y los límites de esta herramienta de IA en este equipo.",
             "Lire l'utilisation et les limites de cet outil d'IA sur cet ordinateur.", "Leggi utilizzo e limiti da questo strumento di IA su questo computer.");
         R("Plan limits", "Ліміти плану", "Planlimits", "Límites del plan", "Limites du forfait", "Limiti del piano");
-        R("Sign in with Claude Code to show your real 5-hour and weekly limits.",
-            "Увійдіть через Claude Code, щоб бачити реальні ліміти на 5 годин і на тиждень.",
-            "Melde dich mit Claude Code an, um deine echten 5-Stunden- und Wochenlimits zu sehen.",
-            "Inicia sesión con Claude Code para ver tus límites reales de 5 horas y semanales.",
-            "Connectez-vous avec Claude Code pour voir vos vraies limites de 5 heures et hebdomadaires.",
-            "Accedi con Claude Code per vedere i limiti reali di 5 ore e settimanali.");
-        R("Claude account", "Обліковий запис Claude", "Claude-Konto", "Cuenta de Claude", "Compte Claude", "Account Claude");
+        R("Sign in with {0} to show your real 5-hour and weekly limits.",
+            "Увійдіть через {0}, щоб бачити реальні ліміти на 5 годин і на тиждень.",
+            "Melde dich mit {0} an, um deine echten 5-Stunden- und Wochenlimits zu sehen.",
+            "Inicia sesión con {0} para ver tus límites reales de 5 horas y semanales.",
+            "Connectez-vous avec {0} pour voir vos vraies limites de 5 heures et hebdomadaires.",
+            "Accedi con {0} per vedere i limiti reali di 5 ore e settimanali.");
+        R("{0} account", "Обліковий запис {0}", "{0}-Konto", "Cuenta de {0}", "Compte {0}", "Account {0}");
         R("Signed in. Showing your real 5-hour and weekly limits.", "Ви увійшли. Показано реальні ліміти на 5 годин і на тиждень.",
             "Angemeldet. Deine echten 5-Stunden- und Wochenlimits werden angezeigt.", "Sesión iniciada. Se muestran tus límites reales de 5 horas y semanales.", "Connecté. Vos vraies limites de 5 heures et hebdomadaires sont affichées.", "Accesso eseguito. Mostro i limiti reali di 5 ore e settimanali.");
         R("Not signed in. Using the token budgets below.", "Не ввійшли. Використовуються бюджети токенів нижче.",
@@ -248,19 +256,19 @@ internal static class Loc
             "¿Usas {0} en otros equipos? Indica una carpeta compartida en Ajustes.",
             "Vous utilisez {0} sur d'autres ordinateurs ? Définissez un dossier partagé dans les réglages.",
             "Usi {0} su altri computer? Imposta una cartella condivisa nelle impostazioni.");
-        R("Get Claude Code", "Отримати Claude Code", "Claude Code herunterladen", "Obtener Claude Code", "Obtenir Claude Code", "Scarica Claude Code");
-        R("Claude Code was not found on this computer. Install it to show your real plan limits. Until then the rings use the budgets from settings.",
-            "Claude Code не знайдено на цьому комп'ютері. Встановіть його, щоб бачити справжні ліміти. До того кільця використовують бюджети з налаштувань.",
-            "Claude Code wurde auf diesem Computer nicht gefunden. Installiere es, um deine echten Limits zu sehen. Bis dahin nutzen die Ringe die Budgets aus den Einstellungen.",
-            "No se encontró Claude Code en este equipo. Instálalo para ver tus límites reales. Mientras tanto, los anillos usan los presupuestos de Ajustes.",
-            "Claude Code est introuvable sur cet ordinateur. Installez-le pour voir vos vraies limites. D'ici là, les anneaux utilisent les budgets des réglages.",
-            "Claude Code non trovato su questo computer. Installalo per vedere i tuoi limiti reali. Nel frattempo gli anelli usano i budget delle impostazioni.");
-        R("Claude Code was not found on this computer. Install it to see your real plan limits.",
-            "Claude Code не знайдено на цьому комп'ютері. Встановіть його, щоб бачити справжні ліміти.",
-            "Claude Code wurde auf diesem Computer nicht gefunden. Installiere es, um deine echten Limits zu sehen.",
-            "No se encontró Claude Code en este equipo. Instálalo para ver tus límites reales.",
-            "Claude Code est introuvable sur cet ordinateur. Installez-le pour voir vos vraies limites.",
-            "Claude Code non trovato su questo computer. Installalo per vedere i tuoi limiti reali.");
+        R("Get {0}", "Отримати {0}", "{0} herunterladen", "Obtener {0}", "Obtenir {0}", "Scarica {0}");
+        R("{0} was not found on this computer. Install it to show your real plan limits. Until then the rings use the budgets from settings.",
+            "{0} не знайдено на цьому комп'ютері. Встановіть його, щоб бачити справжні ліміти. До того кільця використовують бюджети з налаштувань.",
+            "{0} wurde auf diesem Computer nicht gefunden. Installiere es, um deine echten Limits zu sehen. Bis dahin nutzen die Ringe die Budgets aus den Einstellungen.",
+            "No se encontró {0} en este equipo. Instálalo para ver tus límites reales. Mientras tanto, los anillos usan los presupuestos de Ajustes.",
+            "{0} est introuvable sur cet ordinateur. Installez-le pour voir vos vraies limites. D'ici là, les anneaux utilisent les budgets des réglages.",
+            "{0} non trovato su questo computer. Installalo per vedere i tuoi limiti reali. Nel frattempo gli anelli usano i budget delle impostazioni.");
+        R("{0} was not found on this computer. Install it to see your real plan limits.",
+            "{0} не знайдено на цьому комп'ютері. Встановіть його, щоб бачити справжні ліміти.",
+            "{0} wurde auf diesem Computer nicht gefunden. Installiere es, um deine echten Limits zu sehen.",
+            "No se encontró {0} en este equipo. Instálalo para ver tus límites reales.",
+            "{0} est introuvable sur cet ordinateur. Installez-le pour voir vos vraies limites.",
+            "{0} non trovato su questo computer. Installalo per vedere i tuoi limiti reali.");
         R("About", "Про програму", "Info", "Acerca de", "À propos", "Informazioni");
         R("Claude Usage is open source. Found a bug or have an idea? Tell me on GitHub.",
             "Claude Usage має відкритий код. Знайшли помилку чи маєте ідею? Напишіть на GitHub.",
@@ -278,18 +286,18 @@ internal static class Loc
         R("View on GitHub", "Дивитися на GitHub", "Auf GitHub ansehen", "Ver en GitHub", "Voir sur GitHub", "Vedi su GitHub");
         R("Disclaimer and privacy", "Застереження і приватність", "Haftungsausschluss und Datenschutz", "Aviso legal y privacidad", "Avertissement et confidentialité", "Avvertenze e privacy");
         R("Unofficial: not affiliated with {0}.", "Неофіційний: не пов'язаний з {0}.", "Inoffiziell: nicht mit {0} verbunden.", "No oficial: sin relación con {0}.", "Non officiel : sans lien avec {0}.", "Non ufficiale: non affiliato a {0}.");
-        R("Claude Usage is an unofficial, independent project. It is not made, endorsed or supported by Anthropic or OpenAI. \"Claude\" and \"Claude Code\" are trademarks of Anthropic, PBC, used here only to say what this widget works with.",
-            "Claude Usage — неофіційний незалежний проєкт. Його не створено, не схвалено і не підтримується Anthropic чи OpenAI. «Claude» і «Claude Code» — торгові марки Anthropic, PBC, які тут вжито лише для опису того, з чим працює віджет.",
-            "Claude Usage ist ein inoffizielles, unabhängiges Projekt. Es wird nicht von Anthropic oder OpenAI entwickelt, empfohlen oder unterstützt. „Claude“ und „Claude Code“ sind Marken von Anthropic, PBC und werden hier nur genannt, um zu beschreiben, womit dieses Widget arbeitet.",
-            "Claude Usage es un proyecto independiente y no oficial. No lo crea, respalda ni soporta Anthropic ni OpenAI. «Claude» y «Claude Code» son marcas de Anthropic, PBC, usadas aquí solo para indicar con qué funciona este widget.",
-            "Claude Usage est un projet indépendant et non officiel. Il n'est ni créé, ni approuvé, ni pris en charge par Anthropic ou OpenAI. « Claude » et « Claude Code » sont des marques d'Anthropic, PBC, utilisées ici uniquement pour indiquer avec quoi ce widget fonctionne.",
-            "Claude Usage è un progetto indipendente e non ufficiale. Non è creato, approvato né supportato da Anthropic o OpenAI. «Claude» e «Claude Code» sono marchi di Anthropic, PBC, usati qui solo per indicare con cosa funziona questo widget.");
-        R("Privacy: your usage is read from files on this computer. To show your real limits, your Claude Code sign-in token is sent only to Anthropic (api.anthropic.com); it is never stored, logged or shown. For OpenAI, limits are read from local Codex logs and public prices are downloaded from GitHub. The optional shared folder holds only token counts per model and time, never your prompts or code. There is no analytics or telemetry.",
-            "Приватність: використання читається з файлів на цьому комп'ютері. Щоб показати справжні ліміти, токен входу Claude Code надсилається лише до Anthropic (api.anthropic.com); його ніколи не зберігають, не журналюють і не показують. Для OpenAI ліміти зчитуються з локальних журналів Codex, а загальнодоступні ціни завантажуються з GitHub. Необов'язкова спільна папка містить лише кількість токенів за моделлю та часом, але не ваші запити чи код. Аналітики й телеметрії немає.",
-            "Datenschutz: Deine Nutzung wird aus Dateien auf diesem Computer gelesen. Für deine echten Limits wird dein Claude-Code-Anmeldetoken nur an Anthropic (api.anthropic.com) gesendet; er wird nie gespeichert, protokolliert oder angezeigt. Für OpenAI werden die Limits aus lokalen Codex-Protokollen gelesen und öffentliche Preise von GitHub heruntergeladen. Der optionale gemeinsame Ordner enthält nur Token-Zahlen pro Modell und Zeit, nie deine Prompts oder deinen Code. Es gibt keine Analyse oder Telemetrie.",
-            "Privacidad: tu uso se lee de archivos de este equipo. Para mostrar tus límites reales, tu token de inicio de sesión de Claude Code se envía solo a Anthropic (api.anthropic.com); nunca se guarda, registra ni muestra. Para OpenAI, los límites se leen de los registros locales de Codex y los precios públicos se descargan de GitHub. La carpeta compartida opcional solo contiene recuentos de tokens por modelo y hora, nunca tus prompts ni tu código. No hay analíticas ni telemetría.",
-            "Confidentialité : votre utilisation est lue depuis des fichiers sur cet ordinateur. Pour afficher vos vraies limites, votre jeton de connexion Claude Code est envoyé uniquement à Anthropic (api.anthropic.com) ; il n'est jamais enregistré, journalisé ni affiché. Pour OpenAI, les limites sont lues dans les journaux locaux de Codex et les tarifs publics sont téléchargés depuis GitHub. Le dossier partagé facultatif ne contient que des nombres de jetons par modèle et par heure, jamais vos prompts ni votre code. Aucune analyse ni télémétrie.",
-            "Privacy: il tuo utilizzo viene letto da file su questo computer. Per mostrare i limiti reali, il token di accesso di Claude Code viene inviato solo ad Anthropic (api.anthropic.com); non viene mai salvato, registrato o mostrato. Per OpenAI, i limiti vengono letti dai registri locali di Codex e i prezzi pubblici vengono scaricati da GitHub. La cartella condivisa facoltativa contiene solo conteggi di token per modello e orario, mai i tuoi prompt o il tuo codice. Nessuna analisi o telemetria.");
+        R("Claude Usage is an unofficial, independent project. It is not made, endorsed or supported by Anthropic or OpenAI. \"Claude\" and \"Claude Code\" are trademarks of Anthropic, PBC. \"OpenAI\" and \"Codex\" are trademarks of OpenAI. They are used here only to say what this widget works with.",
+            "Claude Usage — неофіційний незалежний проєкт. Його не створено, не схвалено і не підтримується Anthropic чи OpenAI. «Claude» і «Claude Code» — торгові марки Anthropic, PBC. «OpenAI» і «Codex» — торгові марки OpenAI. Їх тут вжито лише для опису того, з чим працює віджет.",
+            "Claude Usage ist ein inoffizielles, unabhängiges Projekt. Es wird nicht von Anthropic oder OpenAI entwickelt, empfohlen oder unterstützt. „Claude“ und „Claude Code“ sind Marken von Anthropic, PBC. „OpenAI“ und „Codex“ sind Marken von OpenAI. Sie werden hier nur genannt, um zu beschreiben, womit dieses Widget arbeitet.",
+            "Claude Usage es un proyecto independiente y no oficial. No lo crea, respalda ni soporta Anthropic ni OpenAI. «Claude» y «Claude Code» son marcas de Anthropic, PBC. «OpenAI» y «Codex» son marcas de OpenAI. Se usan aquí solo para indicar con qué funciona este widget.",
+            "Claude Usage est un projet indépendant et non officiel. Il n'est ni créé, ni approuvé, ni pris en charge par Anthropic ou OpenAI. « Claude » et « Claude Code » sont des marques d'Anthropic, PBC. « OpenAI » et « Codex » sont des marques d'OpenAI. Elles sont utilisées ici uniquement pour indiquer avec quoi ce widget fonctionne.",
+            "Claude Usage è un progetto indipendente e non ufficiale. Non è creato, approvato né supportato da Anthropic o OpenAI. «Claude» e «Claude Code» sono marchi di Anthropic, PBC. «OpenAI» e «Codex» sono marchi di OpenAI. Sono usati qui solo per indicare con cosa funziona questo widget.");
+        R("Privacy: your usage is read from files on this computer. To show your real limits, your Claude Code sign-in token is sent only to Anthropic (api.anthropic.com); it is never stored, logged or shown. For OpenAI, the widget asks the Codex program on this computer for your limits; Codex contacts OpenAI with its own sign-in, which the widget never reads. Public prices are downloaded from GitHub. The optional shared folder holds only token counts per model and time, never your prompts or code. There is no analytics or telemetry.",
+            "Приватність: використання читається з файлів на цьому комп'ютері. Щоб показати справжні ліміти, токен входу Claude Code надсилається лише до Anthropic (api.anthropic.com); його ніколи не зберігають, не журналюють і не показують. Для OpenAI віджет запитує ліміти в програми Codex на цьому комп'ютері; Codex звертається до OpenAI зі своїм входом, який віджет ніколи не читає. Загальнодоступні ціни завантажуються з GitHub. Необов'язкова спільна папка містить лише кількість токенів за моделлю та часом, але не ваші запити чи код. Аналітики й телеметрії немає.",
+            "Datenschutz: Deine Nutzung wird aus Dateien auf diesem Computer gelesen. Für deine echten Limits wird dein Claude-Code-Anmeldetoken nur an Anthropic (api.anthropic.com) gesendet; er wird nie gespeichert, protokolliert oder angezeigt. Für OpenAI fragt das Widget die Limits beim Codex-Programm auf diesem Computer ab; Codex kontaktiert OpenAI mit seiner eigenen Anmeldung, die das Widget nie liest. Öffentliche Preise werden von GitHub geladen. Der optionale gemeinsame Ordner enthält nur Token-Zahlen pro Modell und Zeit, nie deine Prompts oder deinen Code. Es gibt keine Analyse oder Telemetrie.",
+            "Privacidad: tu uso se lee de archivos de este equipo. Para mostrar tus límites reales, tu token de inicio de sesión de Claude Code se envía solo a Anthropic (api.anthropic.com); nunca se guarda, registra ni muestra. Para OpenAI, el widget pide los límites al programa Codex de este equipo; Codex contacta con OpenAI con su propia sesión, que el widget nunca lee. Los precios públicos se descargan de GitHub. La carpeta compartida opcional solo contiene recuentos de tokens por modelo y hora, nunca tus prompts ni tu código. No hay analíticas ni telemetría.",
+            "Confidentialité : votre utilisation est lue depuis des fichiers sur cet ordinateur. Pour afficher vos vraies limites, votre jeton de connexion Claude Code est envoyé uniquement à Anthropic (api.anthropic.com) ; il n'est jamais enregistré, journalisé ni affiché. Pour OpenAI, le widget demande les limites au programme Codex de cet ordinateur ; Codex contacte OpenAI avec sa propre connexion, que le widget ne lit jamais. Les tarifs publics sont téléchargés depuis GitHub. Le dossier partagé facultatif ne contient que des nombres de jetons par modèle et par heure, jamais vos prompts ni votre code. Aucune analyse ni télémétrie.",
+            "Privacy: il tuo utilizzo viene letto da file su questo computer. Per mostrare i limiti reali, il token di accesso di Claude Code viene inviato solo ad Anthropic (api.anthropic.com); non viene mai salvato, registrato o mostrato. Per OpenAI, il widget chiede i limiti al programma Codex su questo computer; Codex contatta OpenAI con il proprio accesso, che il widget non legge mai. I prezzi pubblici vengono scaricati da GitHub. La cartella condivisa facoltativa contiene solo conteggi di token per modello e orario, mai i tuoi prompt o il tuo codice. Nessuna analisi o telemetria.");
         R("Provided as is, without warranty. It relies on a Claude endpoint that is not officially documented and may change. Costs are estimates, not your bill.",
             "Надається «як є», без гарантій. Використовує недокументований офіційно ендпоінт Claude, який може змінитися. Вартість — оцінка, а не ваш рахунок.",
             "Bereitgestellt wie besehen, ohne Gewähr. Es nutzt einen nicht offiziell dokumentierten Claude-Endpunkt, der sich ändern kann. Kosten sind Schätzungen, nicht deine Rechnung.",

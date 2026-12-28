@@ -49,14 +49,18 @@ public sealed partial class MainPlugin
     {
         // With "time left" on and a known reset time, the small label shows the
         // countdown (2h 14m) instead of the name (5h).
-        public void Set(double pct, Windows.UI.Color color, DateTimeOffset? resets = null)
+        public void Set(double pct, Windows.UI.Color color, DateTimeOffset? resets = null, string? name = null)
         {
             Ring.SetValue(pct, color);
             Text.Text = $"{pct:0}%";
             if (Label is not null)
-                Label.Text = TimeLeft && resets is { } r ? Left(r) : Name;
+                Label.Text = TimeLeft && resets is { } r ? Left(r) : name ?? Name;
         }
     }
+
+    // "30d" when the longer limit is not a weekly one; null keeps the usual "Week".
+    private static string? WeekName(PlanLimits? limits) =>
+        limits is { HasWeek: true, WeekDays: not 7 } ? L("{0}d", limits.WeekDays) : null;
 
     private static string Left(DateTimeOffset reset)
     {
@@ -140,7 +144,7 @@ public sealed partial class MainPlugin
         {
             // No gauge selected: just the name, on two lines.
             var name = new StackPanel { Spacing = 0, VerticalAlignment = VerticalAlignment.Center };
-            foreach (var word in new[] { L("Claude"), L("Usage") })
+            foreach (var word in new[] { Providers.Get(st.Provider).Name, L("Usage") })
                 name.Children.Add(new TextBlock
                 {
                     Text = word,
@@ -238,7 +242,7 @@ public sealed partial class MainPlugin
             // Real numbers when known, otherwise sample values so the colours show.
             var p = Percents(draft) ?? (42, 18, 30);
             g1?.Set(p.Session, ArcRing.CoralHot, _plan?.Limits?.SessionResets ?? DateTimeOffset.Now.AddMinutes(134));
-            g2?.Set(p.Week, ArcRing.BlueHot, _plan?.Limits?.WeekResets ?? DateTimeOffset.Now.AddHours(75));
+            g2?.Set(p.Week, ArcRing.BlueHot, _plan?.Limits?.WeekResets ?? DateTimeOffset.Now.AddHours(75), WeekName(_plan?.Limits));
             g3?.Set(p.Day, ArcRing.TealHot);
             previewHost.Child = row;
             widthText.Text = L("Width {0} px", WidthFor(draft));
@@ -316,45 +320,50 @@ public sealed partial class MainPlugin
         page.Children.Add(Row("\uE950", L("Service"), L("Read usage and limits from this AI tool on this computer."), service));
 
         // ---- Account ----
-        var accountSection = Section(L("Plan limits"), L("Sign in with Claude Code to show your real 5-hour and weekly limits."));
-        page.Children.Add(accountSection);
-        var signIn = new Button { MinWidth = 110 };
-        var accountRow = Row("", L("Claude account"), "", signIn, out var status);
-        async void UpdateAccount()
+        var accountIndex = page.Children.Count;
+        page.Children.Add(new Grid());
+        page.Children.Add(new Grid());
+        // Rebuilt when the service changes: both services sign in through their own tool.
+        void ShowAccount(IUsageProvider pr)
         {
-            var exe = PlanUsage.ClaudeExe();
-            var state = _plan switch
+            page.Children[accountIndex] = Section(L("Plan limits"), L("Sign in with {0} to show your real 5-hour and weekly limits.", pr.ToolName));
+            var signIn = new Button { MinWidth = 110 };
+            page.Children[accountIndex + 1] = Row("", L("{0} account", pr.Name), "", signIn, out var status);
+            async void UpdateAccount()
             {
-                { State: PlanState.Ok } => L("Signed in. Showing your real 5-hour and weekly limits."),
-                { State: PlanState.NeedsSignIn } => L("Not signed in. Using the token budgets below."),
-                { State: PlanState.Error } p => L("Couldn't read plan limits ({0}). Using the token budgets below.", p.Message ?? ""),
-                _ => L("Checking…"),
-            };
-            var offerInstall = exe is null && _plan?.State != PlanState.Ok;
-            if (offerInstall) state = L("Claude Code was not found on this computer. Install it to see your real plan limits.");
-            signIn.Content = offerInstall ? L("Get Claude Code") : _plan?.State == PlanState.Ok ? L("Sign in again") : L("Sign in");
-            signIn.IsEnabled = offerInstall || (exe is not null && !_signingIn);
-            status.Text = state;
+                var exe = pr.ToolPath();
+                var state = _plan switch
+                {
+                    { State: PlanState.Ok } => L("Signed in. Showing your real 5-hour and weekly limits."),
+                    { State: PlanState.NeedsSignIn } => L("Not signed in. Using the token budgets below."),
+                    { State: PlanState.Error } p => L("Couldn't read plan limits ({0}). Using the token budgets below.", p.Message ?? pr.ToolName),
+                    _ => L("Checking…"),
+                };
+                var offerInstall = exe is null && _plan?.State != PlanState.Ok;
+                if (offerInstall) state = L("{0} was not found on this computer. Install it to see your real plan limits.", pr.ToolName);
+                signIn.Content = offerInstall ? L("Get {0}", pr.ToolName) : _plan?.State == PlanState.Ok ? L("Sign in again") : L("Sign in");
+                signIn.IsEnabled = offerInstall || (exe is not null && !_signingIn);
+                status.Text = state;
 
-            // Account name, read off the UI thread; shown above the status line.
-            var acct = await Task.Run(PlanUsage.ReadAccount);
-            if (acct is null || _plan?.State == PlanState.NeedsSignIn) return;
-            var who = string.Join(" · ", new[] { acct.Name, acct.Email, acct.Plan is null ? null : L("{0} plan", acct.Plan) }
-                .Where(x => !string.IsNullOrWhiteSpace(x)));
-            if (who.Length > 0) status.Text = who + "\n" + state;
-        }
-        signIn.Click += async (_, _) =>
-        {
-            if (PlanUsage.ClaudeExe() is null) { OpenClaudeCodeSite(); return; }
-            signIn.IsEnabled = false;
-            status.Text = L("Waiting for sign-in in your browser…");
-            await SignInFlowAsync();
+                // Account name, read off the UI thread; shown above the status line.
+                var acct = await pr.ReadAccountAsync(draft.FolderFor(pr.Id));
+                if (acct is null || _plan?.State == PlanState.NeedsSignIn) return;
+                var who = string.Join(" · ", new[] { acct.Name, acct.Email, acct.Plan is null ? null : L("{0} plan", acct.Plan) }
+                    .Where(x => !string.IsNullOrWhiteSpace(x)));
+                if (who.Length > 0) status.Text = who + "\n" + state;
+            }
+            signIn.Click += async (_, _) =>
+            {
+                if (pr.ToolPath() is null) { OpenUrl(pr.InstallUrl); return; }
+                signIn.IsEnabled = false;
+                status.Text = L("Waiting for sign-in in your browser…");
+                await SignInFlowAsync();
+                UpdateAccount();
+                RefreshPreview();
+            };
             UpdateAccount();
-            RefreshPreview();
-        };
-        accountSection.Visibility = accountRow.Visibility = provider.CanSignIn ? Visibility.Visible : Visibility.Collapsed;
-        if (provider.CanSignIn) UpdateAccount();
-        page.Children.Add(accountRow);
+        }
+        ShowAccount(provider);
 
         // ---- Taskbar view ----
         page.Children.Add(Section(L("Taskbar view"), L("What the widget shows on the taskbar.")));
@@ -410,11 +419,11 @@ public sealed partial class MainPlugin
             if (service.SelectedIndex < 0 || Providers.All[service.SelectedIndex] == provider) return;
             provider = Providers.All[service.SelectedIndex];
             draft.Provider = provider.Id;
-            accountSection.Visibility = accountRow.Visibility = provider.CanSignIn ? Visibility.Visible : Visibility.Collapsed;
             page.Children[folderIndex] = DataFolder(provider);
             Changed();
+            ShowAccount(provider);
             await _refresh;
-            if (provider.CanSignIn) UpdateAccount();
+            ShowAccount(provider);
             RefreshPreview();
         };
         page.Children.Add(Row("", L("Shared folder"), L("Combine usage from several computers. Point each one at the same synced folder."),
@@ -452,8 +461,8 @@ public sealed partial class MainPlugin
         page.Children.Add(Section(L("Disclaimer and privacy"), ""));
         foreach (var para in new[]
         {
-            L("Claude Usage is an unofficial, independent project. It is not made, endorsed or supported by Anthropic or OpenAI. \"Claude\" and \"Claude Code\" are trademarks of Anthropic, PBC, used here only to say what this widget works with."),
-            L("Privacy: your usage is read from files on this computer. To show your real limits, your Claude Code sign-in token is sent only to Anthropic (api.anthropic.com); it is never stored, logged or shown. For OpenAI, limits are read from local Codex logs and public prices are downloaded from GitHub. The optional shared folder holds only token counts per model and time, never your prompts or code. There is no analytics or telemetry."),
+            L("Claude Usage is an unofficial, independent project. It is not made, endorsed or supported by Anthropic or OpenAI. \"Claude\" and \"Claude Code\" are trademarks of Anthropic, PBC. \"OpenAI\" and \"Codex\" are trademarks of OpenAI. They are used here only to say what this widget works with."),
+            L("Privacy: your usage is read from files on this computer. To show your real limits, your Claude Code sign-in token is sent only to Anthropic (api.anthropic.com); it is never stored, logged or shown. For OpenAI, the widget asks the Codex program on this computer for your limits; Codex contacts OpenAI with its own sign-in, which the widget never reads. Public prices are downloaded from GitHub. The optional shared folder holds only token counts per model and time, never your prompts or code. There is no analytics or telemetry."),
             L("Provided as is, without warranty. It relies on a Claude endpoint that is not officially documented and may change. Costs are estimates, not your bill."),
         })
             page.Children.Add(new TextBlock { Text = para, FontSize = 12, Opacity = 0.7, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 6) });

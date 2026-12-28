@@ -54,7 +54,7 @@ public static class SyncStore
 
     private static string OwnFile(IUsageProvider provider, string folder) => Path.Combine(folder, $"{provider.SyncPrefix}{MachineId}.json");
 
-    private static string _lastWritten = "";
+    private static readonly Dictionary<string, string> LastWritten = new(); // by file
 
     // True when the shared folder could not be reached on the last round (offline
     // network drive, Tailscale not connected, ...). False when it was reachable or
@@ -93,13 +93,13 @@ public static class SyncStore
             };
             // Compare without the timestamp so an idle computer does not rewrite the file.
             var path = OwnFile(provider, folder);
-            var signature = path + JsonSerializer.Serialize(dto.Buckets);
-            if (signature == _lastWritten && File.Exists(path)) return;
+            var signature = JsonSerializer.Serialize(dto.Buckets);
+            if (LastWritten.GetValueOrDefault(path) == signature && File.Exists(path)) return;
 
             var tmp = path + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(dto));
             File.Move(tmp, path, overwrite: true);
-            _lastWritten = signature;
+            LastWritten[path] = signature;
         }
         catch { /* folder offline or read-only: carry on with local numbers */ }
     }

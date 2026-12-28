@@ -49,8 +49,10 @@ internal sealed class BucketBuilder
 public static class UsageReader
 {
     // Reads this computer's logs, optionally shares them through syncFolder and
-    // merges in what other computers shared there.
-    public static List<Bucket> ReadBuckets(IUsageProvider provider, string? root, string? syncFolder = null)
+    // merges in what other computers shared there. The services not on screen
+    // are shared too, so other computers never see old numbers for them.
+    public static List<Bucket> ReadBuckets(IUsageProvider provider, string? root, string? syncFolder = null,
+        IReadOnlyList<(IUsageProvider Provider, string? Root)>? others = null)
     {
         var local = provider.ReadLocal(root);
         var all = local;
@@ -61,6 +63,11 @@ public static class UsageReader
             if (!SyncStore.Offline)
             {
                 SyncStore.Write(provider, folder, local);
+                foreach (var (other, otherRoot) in others ?? [])
+                {
+                    try { SyncStore.Write(other, folder, other.ReadLocal(otherRoot)); }
+                    catch { /* must not hide the service on screen */ }
+                }
                 all = local.Concat(SyncStore.ReadOthers(provider, folder, DateTime.UtcNow.AddDays(-31))).ToList();
             }
         }

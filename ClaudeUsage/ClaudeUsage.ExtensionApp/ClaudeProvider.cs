@@ -12,7 +12,11 @@ public sealed class ClaudeProvider : IUsageProvider
     public string Vendor => "Anthropic";
     public string ToolName => "Claude Code";
     public string SyncPrefix => "usage-";
-    public bool CanSignIn => true;
+    public bool EstimatesMissingLimits => false;
+    public string InstallUrl => "https://claude.com/claude-code";
+    public string? ToolPath() => PlanUsage.ClaudeExe();
+    public Task SignInAsync(string? root) => PlanUsage.SignInAsync();
+    public Task<AccountInfo?> ReadAccountAsync(string? root) => Task.Run(PlanUsage.ReadAccount);
 
     public string DefaultRoot =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "projects");
@@ -127,10 +131,10 @@ public static class Pricing
         ["fable-5-2"] = P(8, 40, 0.20), ["mythos-5-2"] = P(8, 40, 0.20),
         ["fable-5-1"] = P(10, 50, 0.25), ["mythos-5-1"] = P(10, 50, 0.25),
         ["fable-5"] = P(10, 50, 1), ["mythos-5"] = P(10, 50, 1),
-        ["opus-5-5"] = P(4, 20, 0.20), ["opus-5"] = P(5, 25), ["opus-4-8"] = P(5, 25),
+        ["opus-5-6"] = P(4, 20, 0.20), ["opus-5-5"] = P(4, 20, 0.20), ["opus-5"] = P(5, 25), ["opus-4-8"] = P(5, 25),
         ["opus-4-7"] = P(5, 25), ["opus-4-6"] = P(5, 25), ["opus-4-5"] = P(5, 25),
         ["opus-4-1"] = P(15, 75), ["opus-4"] = P(15, 75),
-        ["sonnet-5-5"] = P(2, 10, 0.10), ["sonnet-5"] = P(2, 10, 0.20),
+        ["sonnet-5-6"] = P(2, 10, 0.10), ["sonnet-5-5"] = P(2, 10, 0.10), ["sonnet-5"] = P(2, 10, 0.20),
         ["sonnet-4-6"] = P(3, 15), ["sonnet-4-5"] = P(3, 15), ["sonnet-4"] = P(3, 15),
         ["haiku-5-5"] = P(0.10, 0.50, 0.01), ["haiku-5-5:long"] = P(0.50, 2.50, 0.05),
         ["haiku-4-5"] = P(1, 5),

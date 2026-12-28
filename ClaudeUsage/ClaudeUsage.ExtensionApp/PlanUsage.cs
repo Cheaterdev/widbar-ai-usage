@@ -11,7 +11,8 @@ public sealed record PlanLimits(
     double SessionPct, DateTimeOffset? SessionResets,
     double WeekPct, DateTimeOffset? WeekResets,
     bool HasSession = true, bool HasWeek = true, ExtraUsage? Extra = null,
-    IReadOnlyList<ScopedLimit>? Scoped = null);
+    IReadOnlyList<ScopedLimit>? Scoped = null,
+    int WeekDays = 7);   // length of the longer window; not always a week
 
 // A weekly limit that applies to one model only (for example "Fable").
 public sealed record ScopedLimit(string Name, double Pct, DateTimeOffset? Resets);
@@ -134,7 +135,7 @@ public static class PlanUsage
         catch { return null; }
     }
 
-    private static IEnumerable<string> SavedPath()
+    internal static IEnumerable<string> SavedPath()
     {
         var result = new List<string>();
         foreach (var (key, sub) in new[]

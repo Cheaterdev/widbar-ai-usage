@@ -4,13 +4,13 @@ using System.Text.RegularExpressions;
 namespace ClaudeUsage.ExtensionApp;
 
 // OpenAI: Codex's local session logs (~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl,
-// plus archived_sessions). Everything comes from those files: token counts per
-// response, and the plan limits Codex records when available. No sign-in,
-// no credentials or session data are sent.
+// plus archived_sessions; older sessions are compressed to .jsonl.zst). Token counts
+// come from those files; live plan limits and sign-in come from Codex itself
+// (CodexClient). The widget reads no credentials and sends no session data.
 //
 // Log lines used (one JSON object per line):
-//   {"timestamp":..., "type":"token_usage_record", "payload":{"model":"gpt-6.3-astra",
-//       "response_id":"resp_...", "usage":{"input_tokens":..., "cached_input_tokens":...,
+//   {"timestamp":..., "type":"token_usage_record", "payload":{   (model only in some versions;
+//       otherwise the last turn_context names it) "response_id":"resp_...", "usage":{"input_tokens":..., "cached_input_tokens":...,
 //       "cache_write_input_tokens":..., "output_tokens":..., ...}}}
 //   {"timestamp":..., "type":"event_msg", "payload":{"type":"token_count",
 //       "info":{"total_token_usage":{...}, "last_token_usage":{...}},
@@ -25,7 +25,11 @@ public sealed class OpenAiProvider : IUsageProvider
     public string Vendor => "OpenAI";
     public string ToolName => "Codex";
     public string SyncPrefix => "openai-usage-";
-    public bool CanSignIn => false;
+    public bool EstimatesMissingLimits => true;
+    public string InstallUrl => "https://developers.openai.com/codex";
+    public string? ToolPath() => CodexClient.FindExe();
+    public Task SignInAsync(string? root) => CodexClient.SignInAsync(root);
+    public Task<AccountInfo?> ReadAccountAsync(string? root) => CodexClient.ReadAccountAsync(root);
 
     // Codex honours CODEX_HOME; ~/.codex otherwise.
     public string DefaultRoot
@@ -55,10 +59,28 @@ public sealed class OpenAiProvider : IUsageProvider
         if (dirs.Count == 0) dirs.Add(root);
         return dirs.SelectMany(d =>
         {
-            try { return Directory.EnumerateFiles(d, "rollout-*.jsonl", SearchOption.AllDirectories).ToList(); }
+            try
+            {
+                return Directory.EnumerateFiles(d, "rollout-*", SearchOption.AllDirectories)
+                    .Where(f => f.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase) || Compressed(f)).ToList();
+            }
             catch { return []; }
         });
     }
+
+    private static bool Compressed(string file) => file.EndsWith(".jsonl.zst", StringComparison.OrdinalIgnoreCase);
+
+    private static StreamReader Open(string file)
+    {
+        Stream stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        if (Compressed(file)) stream = new ZstdSharp.DecompressionStream(stream, leaveOpen: false);
+        return new StreamReader(stream);
+    }
+
+    // A compressed log can be dated well before its last entry, so it is skipped
+    // by date only when it is much older than the period asked for.
+    private static bool TooOld(string file, DateTime cutoff) =>
+        File.GetLastWriteTime(file) < (Compressed(file) ? cutoff.AddDays(-30) : cutoff);
 
     public List<Bucket> ReadLocal(string? root)
     {
@@ -70,29 +92,30 @@ public sealed class OpenAiProvider : IUsageProvider
         {
             try
             {
-                if (File.GetLastWriteTime(file) < cutoff) continue;
+                if (TooOld(file, cutoff)) continue;
                 var records = new List<(DateTime Ts, string Model, Totals T, string? Key)>();
-                var counts = new List<(DateTime Ts, string Model, Totals T)>();
+                var counts = new List<(DateTime Ts, string Model, Totals T, string Key)>();
                 var model = "unknown";
                 long lastTotal = -1;
-                using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                using var sr = new StreamReader(fs);
+                using var sr = Open(file);
                 string? line;
                 while ((line = sr.ReadLine()) is not null)
                 {
                     if (line.Contains("\"token_usage_record\"", StringComparison.Ordinal))
                     {
-                        if (TryRecord(line, out var ts, out var m, out var t, out var key)) records.Add((ts, m, t, key));
+                        if (TryRecord(line, model, out var ts, out var m, out var t, out var key)) records.Add((ts, m, t, key));
                     }
                     else if (line.Contains("\"turn_context\"", StringComparison.Ordinal)) model = TurnModel(line) ?? model;
                     // Codex repeats the same count now and then; only a change is a new request.
                     else if (records.Count == 0 && line.Contains("\"token_count\"", StringComparison.Ordinal)
-                        && TryCount(line, model, ref lastTotal, out var ts, out var t)) counts.Add((ts, model, t));
+                        && TryCount(line, model, ref lastTotal, out var ts, out var t, out var key)) counts.Add((ts, model, t, key));
                 }
 
                 // Upgraded sessions can start with legacy counters and continue with response records.
+                // Forked and subagent sessions copy earlier history, so each count is taken once.
                 foreach (var c in counts)
-                    if (c.Ts.ToLocalTime() >= cutoff && (records.Count == 0 || c.Ts < records[0].Ts)) buckets.Add(c.Ts, c.Model, c.T);
+                    if (c.Ts.ToLocalTime() >= cutoff && (records.Count == 0 || c.Ts < records[0].Ts) && seen.Add(c.Key))
+                        buckets.Add(c.Ts, c.Model, c.T);
                 foreach (var r in records)
                 {
                     if (r.Ts.ToLocalTime() < cutoff) continue;
@@ -118,9 +141,9 @@ public sealed class OpenAiProvider : IUsageProvider
         return new Totals(fresh, output, write, cached, OpenAiPricing.Cost(model, fresh, output, write, cached));
     }
 
-    private static bool TryRecord(string line, out DateTime ts, out string model, out Totals totals, out string? key)
+    private static bool TryRecord(string line, string turnModel, out DateTime ts, out string model, out Totals totals, out string? key)
     {
-        ts = default; model = "unknown"; totals = Totals.Zero; key = null;
+        ts = default; model = turnModel; totals = Totals.Zero; key = null;
         try
         {
             using var doc = JsonDocument.Parse(line);
@@ -152,9 +175,9 @@ public sealed class OpenAiProvider : IUsageProvider
     }
 
     // A token_count event whose running total moved on: last_token_usage is that request.
-    private static bool TryCount(string line, string model, ref long lastTotal, out DateTime ts, out Totals totals)
+    private static bool TryCount(string line, string model, ref long lastTotal, out DateTime ts, out Totals totals, out string key)
     {
-        ts = default; totals = Totals.Zero;
+        ts = default; totals = Totals.Zero; key = "";
         try
         {
             using var doc = JsonDocument.Parse(line);
@@ -164,12 +187,15 @@ public sealed class OpenAiProvider : IUsageProvider
             if (!p.TryGetProperty("info", out var info) || info.ValueKind != JsonValueKind.Object) return false;
             if (!info.TryGetProperty("last_token_usage", out var last) || last.ValueKind != JsonValueKind.Object) return false;
 
-            long total = info.TryGetProperty("total_token_usage", out var tt) && tt.ValueKind == JsonValueKind.Object
+            var hasTotal = info.TryGetProperty("total_token_usage", out var tt);
+            long total = hasTotal && tt.ValueKind == JsonValueKind.Object
                 && tt.TryGetProperty("total_tokens", out var tv) && tv.ValueKind == JsonValueKind.Number && tv.TryGetInt64(out var x) ? x : -1;
             if (total >= 0 && total == lastTotal) return false;
             lastTotal = total;
 
             totals = ToTotals(model, last);
+            // The running total plus the request's own counts identify it across files.
+            key = "count:" + (tt.ValueKind == JsonValueKind.Object ? tt.GetRawText() : ts.ToString("O")) + last.GetRawText();
             return totals.Headline(true) > 0;
         }
         catch { return false; }
@@ -177,21 +203,26 @@ public sealed class OpenAiProvider : IUsageProvider
 
     // ---- Plan limits ----
 
-    // Use the newest valid limits across sessions, skipping files older than that entry.
-    public Task<PlanResult> FetchPlanAsync(string? root) => Task.Run(() => ReadLimits(root));
+    // Live from Codex. The logs are used only when there is no Codex program: what
+    // they recorded may be old, or belong to an account that was signed in before.
+    public async Task<PlanResult> FetchPlanAsync(string? root) =>
+        await CodexClient.FetchPlanAsync(root) ?? await Task.Run(() => ReadLimits(root));
 
+    // Use the newest valid limits across sessions, skipping files older than that entry.
+    // Compressed logs are always read: their date says nothing about their last entry.
     private PlanResult ReadLimits(string? root)
     {
         try
         {
             (DateTimeOffset Ts, PlanLimits Limits)? best = null;
+            var cutoff = DateTime.Now.AddDays(-31);
             foreach (var file in SessionFiles(root).Select(f => new FileInfo(f)).OrderByDescending(f => f.LastWriteTimeUtc))
             {
-                if (best is { } latest && file.LastWriteTimeUtc < latest.Ts.UtcDateTime) break;
+                if (TooOld(file.FullName, cutoff)) continue;
+                if (best is { } latest && !Compressed(file.FullName) && file.LastWriteTimeUtc < latest.Ts.UtcDateTime) continue;
                 try
                 {
-                    using var fs = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                    using var sr = new StreamReader(fs);
+                    using var sr = Open(file.FullName);
                     string? line;
                     while ((line = sr.ReadLine()) is not null)
                     {
@@ -218,9 +249,12 @@ public sealed class OpenAiProvider : IUsageProvider
 
             var windows = new[] { Window(rl, "primary", ts), Window(rl, "secondary", ts) };
             var session = windows.FirstOrDefault(w => w?.Minutes == 300);
-            var week = windows.FirstOrDefault(w => w?.Minutes == 10080);
+            // The longer limit is weekly on paid plans; other plans have, for example, a 30-day one.
+            var week = windows.FirstOrDefault(w => w?.Minutes == 10080)
+                ?? windows.Where(w => w is { Minutes: >= 1440 }).MaxBy(w => w!.Value.Minutes);
             if (session is null && week is null) return null;
-            var limits = new PlanLimits(session?.Pct ?? 0, session?.Resets, week?.Pct ?? 0, week?.Resets, session is not null, week is not null);
+            var limits = new PlanLimits(session?.Pct ?? 0, session?.Resets, week?.Pct ?? 0, week?.Resets, session is not null, week is not null,
+                WeekDays: week is { } wk ? (int)Math.Round(wk.Minutes / 1440.0) : 7);
             return (ts, limits);
         }
         catch { return null; }
