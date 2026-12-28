@@ -1,8 +1,8 @@
 # Privacy policy
 
-**Claude Usage for WidBar** (the "widget") is an unofficial, independent project. It is not made, endorsed or supported by Anthropic. "Claude" and "Claude Code" are trademarks of Anthropic, PBC, used here only to say what the widget works with.
+**AI Usage for WidBar**, formerly Claude Usage for WidBar (the "widget"), is an unofficial, independent project. It is not made, endorsed or supported by Anthropic or OpenAI. "Claude" and "Claude Code" are trademarks of Anthropic, PBC. "OpenAI" and "Codex" are trademarks of OpenAI. They are used here only to say what the widget works with.
 
-Last updated: 27 December 2026
+Last updated: 28 December 2026
 
 ## Short version
 

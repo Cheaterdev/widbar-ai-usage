@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes this computer's Claude Code usage into a shared folder, in the format
-the Claude Usage widget reads. Use it on machines that cannot run the widget
+the AI Usage widget reads. Use it on machines that cannot run the widget
 (a NAS, a Linux box, a server). Needs only Python 3.
 
     python3 export-usage.py /path/to/shared/folder

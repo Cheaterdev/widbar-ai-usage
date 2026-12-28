@@ -33,7 +33,7 @@ public sealed partial class MainPlugin :
     private bool _signingIn;
 
     public override string Id => "com.claudeusage.widget";
-    public override string Name => "Claude Usage";
+    public override string Name => "AI Usage";
 
     private IUsageProvider Provider => Providers.Get(_settings.Provider);
 

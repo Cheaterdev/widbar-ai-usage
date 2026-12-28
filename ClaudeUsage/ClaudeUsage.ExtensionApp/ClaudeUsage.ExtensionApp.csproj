@@ -29,8 +29,8 @@
        file up, so id/name/version only live here. -->
   <PropertyGroup>
     <WidBarPluginId>com.claudeusage.widget</WidBarPluginId>
-    <WidBarPluginName>Claude Usage</WidBarPluginName>
-    <WidBarPluginDescription>Claude token usage at a glance: last 5 hours, today, 7 and 30 days, per model.</WidBarPluginDescription>
+    <WidBarPluginName>AI Usage</WidBarPluginName>
+    <WidBarPluginDescription>Claude and Codex token usage at a glance: last 5 hours, today, 7 and 30 days, per model.</WidBarPluginDescription>
     <WidBarPluginCategory>Utility</WidBarPluginCategory>
     <WidBarPluginVersion>1.0.0</WidBarPluginVersion>
     <WidBarPluginPreviewWidth>150</WidBarPluginPreviewWidth>

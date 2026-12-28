@@ -1,16 +1,16 @@
-# Claude Usage
+# AI Usage
 
-See how much of your Claude limits you have used, right on your Windows 11 taskbar.
+See how much of your Claude or Codex limits you have used, right on your Windows 11 taskbar.
 
-Claude Usage is a widget for [WidBar](https://apps.microsoft.com/detail/9PKLDNM83TP9). A glance at the taskbar shows your 5-hour and weekly usage as small progress rings. Click it for details: reset times, estimated cost, and usage by day and by model.
+AI Usage is a widget for [WidBar](https://apps.microsoft.com/detail/9PKLDNM83TP9). A glance at the taskbar shows your 5-hour and weekly usage as small progress rings. Click it for details: reset times, estimated cost, and usage by day and by model.
 
 <p align="center">
-  <img src="preview.png" alt="The Claude Usage flyout above the taskbar widget: 5-hour, weekly and daily rings, estimated cost, the last 7 days and usage by model" width="320">
+  <img src="preview.png" alt="The AI Usage flyout above the taskbar widget: 5-hour, weekly and daily rings, estimated cost, the last 7 days and usage by model" width="320">
 </p>
 
 It can also show your OpenAI usage from [Codex](https://developers.openai.com/codex) instead: see *Choosing the AI service*.
 
-> This is an unofficial, community project. It is not made by or affiliated with Anthropic or OpenAI.
+> This is an unofficial, community project. It is not made, endorsed or supported by Anthropic or OpenAI. "Claude" and "Claude Code" are trademarks of Anthropic, PBC. "OpenAI" and "Codex" are trademarks of OpenAI. They are used here only to say what the widget works with.
 
 ## What you get
 
@@ -18,7 +18,7 @@ It can also show your OpenAI usage from [Codex](https://developers.openai.com/co
 
 - Progress rings for your **5-hour limit**, your **weekly limit**, and optionally **today's usage**, each with its percentage.
 - Rings change colour as you use more: amber when you are getting close, red when you are nearly out.
-- Choose which rings to show. If you turn them all off, the widget just shows "Claude Usage".
+- Choose which rings to show. If you turn them all off, the widget just shows "AI Usage".
 
 **In the flyout (click the widget)**
 
@@ -34,14 +34,14 @@ It can also show your OpenAI usage from [Codex](https://developers.openai.com/co
 
 - Windows 11
 - [WidBar](https://apps.microsoft.com/detail/9PKLDNM83TP9) from the Microsoft Store
-- [Claude Code](https://claude.com/claude-code), signed in to your Claude account. Claude Usage reads its usage records and uses its sign-in to ask Claude for your limits.
+- [Claude Code](https://claude.com/claude-code), signed in to your Claude account. AI Usage reads its usage records and uses its sign-in to ask Claude for your limits.
 - Or, for OpenAI: [Codex](https://developers.openai.com/codex) (CLI or IDE extension), used at least once on this computer.
 
 ## Install
 
 1. Install WidBar from the Microsoft Store if you do not have it.
-2. Install the Claude Usage package from this repository's Releases page.
-3. Open WidBar, find **Claude Usage** in the widget catalog and drag it onto your taskbar. If it does not appear, open the **Layout** page in WidBar and press **Refresh**.
+2. Install the AI Usage package from this repository's Releases page.
+3. Open WidBar, find **AI Usage** in the widget catalog and drag it onto your taskbar. If it does not appear, open the **Layout** page in WidBar and press **Refresh**.
 
 ## Choosing the AI service
 
@@ -50,6 +50,10 @@ In **Settings > AI service**, choose **Claude (Claude Code)** or **OpenAI (Codex
 For OpenAI, the widget reads token counts from Codex's local session logs and asks the Codex program on this computer for your live plan limits. If Codex is not signed in, press **Sign in to OpenAI** in the flyout or **Sign in** in Settings; your browser opens Codex's own sign-in page. It works with the Codex CLI and the Codex desktop app.
 
 OpenAI cost estimates use [LiteLLM's public price list](https://github.com/BerriAI/litellm), downloaded from `raw.githubusercontent.com` and cached locally.
+
+## Adding another AI service
+
+Pull requests that add other AI providers are welcome. Implement `IUsageProvider` and add it to `Providers.All`, both in [UsageProvider.cs](ClaudeUsage/ClaudeUsage.ExtensionApp/UsageProvider.cs). `ClaudeProvider.cs` and `OpenAiProvider.cs` next to it are working examples. Please also say in the pull request what the provider reads from the computer and what it sends over the internet, so the privacy policy stays accurate.
 
 ## First-time setup: sign in
 
@@ -100,9 +104,10 @@ When more than one computer has reported usage, the flyout shows a picker (**All
 
 - **Real limits need sign-in.** Without it, the 5-hour and weekly rings compare your recent token use with the budgets you set in Settings. These are estimates, not your actual plan limits.
 - **The daily ring is not a Claude limit.** Claude has no daily limit. When you are signed in, this ring shows how much of *today's share of your weekly limit* you have used. The share is what is left of your week right now, divided by the days remaining, and today's part of your weekly percentage is estimated from your Claude Code usage. Without sign-in it compares today's tokens with the daily budget you set. Either way it is a personal gauge.
-- **Costs are estimates.** They are your tokens multiplied by Anthropic's published API prices, which are read from Anthropic's pricing page and refreshed once a day. This is what the same usage would cost on pay-as-you-go API pricing. It is **not** your bill: a Pro or Max subscription is a flat fee.
+- **Costs are estimates.** They are your tokens multiplied by Anthropic's published API prices, which are read from Anthropic's pricing page and refreshed once a day. This is what the same usage would cost on pay-as-you-go API pricing. It is **not** your bill: a Pro or Max subscription is a flat fee. OpenAI estimates work the same way, using OpenAI API prices from LiteLLM's public list; a ChatGPT subscription is also a flat fee.
 - **Claude Code usage only.** Token counts and costs come from Claude Code on this computer. Chats on claude.ai and usage on other computers are not included in them. The 5-hour and weekly percentages come from your account, so they count everything Claude counts.
-- **It can break.** The widget uses a Claude endpoint that is not officially documented. If Claude changes it, the rings fall back to estimates until the widget is updated.
+- **Codex usage only, for OpenAI.** Token counts and costs come from Codex's session logs. ChatGPT chats are not included. The limit percentages come from your account, through Codex.
+- **It can break.** The widget uses a Claude endpoint that is not officially documented. If Claude changes it, the rings fall back to estimates until the widget is updated. For OpenAI it depends on Codex's session log format and its `app-server` interface, which can also change.
 
 ## Privacy
 

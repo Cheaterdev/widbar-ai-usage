@@ -446,7 +446,7 @@ public sealed partial class MainPlugin
             Number(draft.DayLimitM, 0.1, 1000, 0.5, v => draft.DayLimitM = v)));
 
         // ---- About ----
-        page.Children.Add(Section(L("About"), L("Claude Usage is open source. Found a bug or have an idea? Tell me on GitHub.")));
+        page.Children.Add(Section(L("About"), L("AI Usage is open source. Found a bug or have an idea? Tell me on GitHub.")));
         Button LinkButton(string text, string url)
         {
             var b = new Button { Content = text };
@@ -461,9 +461,9 @@ public sealed partial class MainPlugin
         page.Children.Add(Section(L("Disclaimer and privacy"), ""));
         foreach (var para in new[]
         {
-            L("Claude Usage is an unofficial, independent project. It is not made, endorsed or supported by Anthropic or OpenAI. \"Claude\" and \"Claude Code\" are trademarks of Anthropic, PBC. \"OpenAI\" and \"Codex\" are trademarks of OpenAI. They are used here only to say what this widget works with."),
+            L("AI Usage is an unofficial, independent project. It is not made, endorsed or supported by Anthropic or OpenAI. \"Claude\" and \"Claude Code\" are trademarks of Anthropic, PBC. \"OpenAI\" and \"Codex\" are trademarks of OpenAI. They are used here only to say what this widget works with."),
             L("Privacy: your usage is read from files on this computer. To show your real limits, your Claude Code sign-in token is sent only to Anthropic (api.anthropic.com); it is never stored, logged or shown. For OpenAI, the widget asks the Codex program on this computer for your limits; Codex contacts OpenAI with its own sign-in, which the widget never reads. Public prices are downloaded from GitHub. The optional shared folder holds only token counts per model and time, never your prompts or code. There is no analytics or telemetry."),
-            L("Provided as is, without warranty. It relies on a Claude endpoint that is not officially documented and may change. Costs are estimates, not your bill."),
+            L("Provided as is, without warranty. It relies on a Claude endpoint that is not officially documented, and on Codex's local files and app server; these may change. Costs are estimates, not your bill."),
         })
             page.Children.Add(new TextBlock { Text = para, FontSize = 12, Opacity = 0.7, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 6) });
 

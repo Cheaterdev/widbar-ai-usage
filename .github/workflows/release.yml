@@ -13,9 +13,9 @@ name: Release
 #   SIGNING_CERT_BASE64    the .pfx certificate, base64 encoded
 #   SIGNING_CERT_PASSWORD  its password
 # Two packages come out of every build:
-#   ClaudeUsage-<v>-store.msixupload  for Partner Center. Built with the Store identity
+#   AIUsage-<v>-store.msixupload  for Partner Center. Built with the Store identity
 #                                     in Package.appxmanifest, unsigned (the Store signs it).
-#   ClaudeUsage-<v>.msixbundle + .cer for GitHub / sideloading. Own identity, signed with
+#   AIUsage-<v>.msixbundle + .cer for GitHub / sideloading. Own identity, signed with
 #                                     the secrets above; needs the secrets to be built.
 
 on:
@@ -114,7 +114,7 @@ jobs:
           $pkgRoot = Split-Path $env:PROJECT -Parent
           $store = Get-ChildItem (Join-Path $pkgRoot 'AppPackages') -Recurse -File -Filter *.msixupload | Select-Object -First 1
           if (-not $store) { throw 'No .msixupload was produced. See the build log.' }
-          Copy-Item $store.FullName "dist/ClaudeUsage-$v-store.msixupload"
+          Copy-Item $store.FullName "dist/AIUsage-$v-store.msixupload"
 
           # Start the second build from a clean package folder.
           Remove-Item (Join-Path $pkgRoot 'AppPackages') -Recurse -Force
@@ -143,7 +143,7 @@ jobs:
 
           # Public certificate, so people can trust the package when sideloading.
           New-Item -ItemType Directory -Force dist | Out-Null
-          [IO.File]::WriteAllBytes("dist/ClaudeUsage-${{ steps.ver.outputs.version }}.cer", $cert.Export('Cert'))
+          [IO.File]::WriteAllBytes("dist/AIUsage-${{ steps.ver.outputs.version }}.cer", $cert.Export('Cert'))
 
           "pfx=$pfx" >> $env:GITHUB_OUTPUT
 
@@ -170,7 +170,7 @@ jobs:
           $pkgRoot = Split-Path $env:PROJECT -Parent
           $bundle = Get-ChildItem (Join-Path $pkgRoot 'AppPackages') -Recurse -File -Filter *.msixbundle | Select-Object -First 1
           if (-not $bundle) { throw 'No .msixbundle was produced. See the build log.' }
-          Copy-Item $bundle.FullName "dist/ClaudeUsage-$v.msixbundle"
+          Copy-Item $bundle.FullName "dist/AIUsage-$v.msixbundle"
 
       - name: Gather the release files
         id: files
@@ -184,15 +184,15 @@ jobs:
             $install = @(
               '## Install',
               '',
-              "1. Download **ClaudeUsage-$v.cer**, open it, choose **Install Certificate** > **Local Machine** and place it in **Trusted People**. This is needed once, because the package is signed with the project's own certificate.",
-              "2. Download and open **ClaudeUsage-$v.msixbundle**, then choose **Install**.",
-              '3. Open WidBar and add **Claude Usage** from the catalog. If it is missing, press **Refresh** on the Layout page.'
+              "1. Download **AIUsage-$v.cer**, open it, choose **Install Certificate** > **Local Machine** and place it in **Trusted People**. This is needed once, because the package is signed with the project's own certificate.",
+              "2. Download and open **AIUsage-$v.msixbundle**, then choose **Install**.",
+              '3. Open WidBar and add **AI Usage** from the catalog. If it is missing, press **Refresh** on the Layout page.'
             )
           } else {
             $install = @(
               '## Install',
               '',
-              "This build is **not signed**, so Windows will not install the bundle directly. It is meant for submitting to the Microsoft Store (**ClaudeUsage-$v-store.msixupload**)."
+              "This build is **not signed**, so Windows will not install the bundle directly. It is meant for submitting to the Microsoft Store (**AIUsage-$v-store.msixupload**)."
             )
           }
           $install += @('', 'Requires Windows 11, WidBar and Claude Code. See the README for setup.')
@@ -203,7 +203,7 @@ jobs:
       - name: Upload the build as a workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ClaudeUsage-${{ steps.ver.outputs.version }}
+          name: AIUsage-${{ steps.ver.outputs.version }}
           path: |
             dist/*.msixbundle
             dist/*.msixupload
@@ -214,7 +214,7 @@ jobs:
         if: ${{ github.ref_type == 'tag' }}
         uses: softprops/action-gh-release@v2
         with:
-          name: Claude Usage ${{ steps.ver.outputs.version }}
+          name: AI Usage ${{ steps.ver.outputs.version }}
           body_path: dist/release-notes.md
           generate_release_notes: true
           prerelease: ${{ steps.ver.outputs.prerelease == 'true' }}

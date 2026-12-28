@@ -14,7 +14,7 @@
     Version="1.0.0.0" />
 
   <Properties>
-    <DisplayName>Claude Usage for WidBar</DisplayName>
+    <DisplayName>AI Usage for WidBar</DisplayName>
     <PublisherDisplayName>cheater.dev</PublisherDisplayName>
     <Logo>Images\StoreLogo.png</Logo>
   </Properties>
@@ -33,8 +33,8 @@
       Executable="$targetnametoken$.exe"
       EntryPoint="$targetentrypoint$">
       <uap:VisualElements
-        DisplayName="Claude Usage for WidBar"
-        Description="Claude token usage at a glance: last 5 hours, today, 7 and 30 days, per model."
+        DisplayName="AI Usage for WidBar"
+        Description="Claude and Codex token usage at a glance: last 5 hours, today, 7 and 30 days, per model."
         BackgroundColor="transparent" Square150x150Logo="Images\MediumTile.png" Square44x44Logo="Images\AppIcon.png">
         <uap:DefaultTile Square71x71Logo="Images\SmallTile.png" Wide310x150Logo="Images\WideTile.png" Square310x310Logo="Images\LargeTile.png"/>
         <uap:SplashScreen Image="Images\SplashScreen.png"/>
@@ -46,8 +46,8 @@
             Name="com.widbar.widget"
             Id="widget"
             PublicFolder="Public"
-            DisplayName="Claude Usage"
-            Description="Claude token usage at a glance: last 5 hours, today, 7 and 30 days, per model.">
+            DisplayName="AI Usage"
+            Description="Claude and Codex token usage at a glance: last 5 hours, today, 7 and 30 days, per model.">
             <uap3:Properties>
               <WidBarPluginId>com.claudeusage.widget</WidBarPluginId>
               <WidBarSdkVersion>2</WidBarSdkVersion>
