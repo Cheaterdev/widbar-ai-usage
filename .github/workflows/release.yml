@@ -195,7 +195,7 @@ jobs:
               "This build is **not signed**, so Windows will not install the bundle directly. It is meant for submitting to the Microsoft Store (**AIUsage-$v-store.msixupload**)."
             )
           }
-          $install += @('', 'Requires Windows 11, WidBar and Claude Code. See the README for setup.')
+          $install += @('', 'Requires Windows 11, WidBar, and Claude Code or OpenAI Codex. See the README for setup.')
           Set-Content dist/release-notes.md $install -Encoding utf8
 
           Get-ChildItem dist | Format-Table Name, Length
