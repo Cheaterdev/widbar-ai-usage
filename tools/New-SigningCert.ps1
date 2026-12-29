@@ -14,7 +14,7 @@ new one again. Running the script again reuses an existing certificate.
 #>
 param(
     [string]$Subject = 'CN=Claude Usage Widget',
-    [string]$Repo = 'Cheaterdev/widbar-claude-usage',
+    [string]$Repo = 'Cheaterdev/widbar-ai-usage',
     [string]$OutDir = (Join-Path $env:USERPROFILE 'ClaudeUsage-signing')
 )
 

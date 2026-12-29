@@ -48,4 +48,4 @@ If this policy changes, the new version will be published at this address with a
 
 ## Contact
 
-Questions or concerns: open an issue at <https://github.com/Cheaterdev/widbar-claude-usage/issues>.
+Questions or concerns: open an issue at <https://github.com/Cheaterdev/widbar-ai-usage/issues>.

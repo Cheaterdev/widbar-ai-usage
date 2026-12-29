@@ -257,7 +257,7 @@ public sealed partial class MainPlugin :
         return (plan, buckets, weekStart);
     }
 
-    private const string RepoUrl = "https://github.com/Cheaterdev/widbar-claude-usage";
+    private const string RepoUrl = "https://github.com/Cheaterdev/widbar-ai-usage";
 
     private static void OpenUrl(string url)
     {
