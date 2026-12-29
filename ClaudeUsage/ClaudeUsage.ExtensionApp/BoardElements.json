@@ -1,0 +1,44 @@
+[
+  {
+    "id": "limits",
+    "height": 200,
+    "glyph": "\uE9D9",
+    "name": { "en": "Limits", "uk": "Ліміти", "de": "Limits", "es": "Límites", "fr": "Limites", "it": "Limiti" },
+    "description": {
+      "en": "Rings for your 5-hour limit, weekly limit and today",
+      "uk": "Кільця для ліміту 5 годин, тижневого ліміту та сьогодні",
+      "de": "Ringe für 5-Stunden-Limit, Wochenlimit und heute",
+      "es": "Anillos del límite de 5 horas, el semanal y hoy",
+      "fr": "Anneaux pour la limite de 5 heures, la limite hebdomadaire et aujourd'hui",
+      "it": "Anelli per il limite di 5 ore, quello settimanale e oggi"
+    }
+  },
+  {
+    "id": "services",
+    "height": 250,
+    "glyph": "\uE8FD",
+    "name": { "en": "Claude and Codex", "uk": "Claude і Codex", "de": "Claude und Codex", "es": "Claude y Codex", "fr": "Claude et Codex", "it": "Claude e Codex" },
+    "description": {
+      "en": "The limits of both services together",
+      "uk": "Ліміти обох сервісів разом",
+      "de": "Die Limits beider Dienste zusammen",
+      "es": "Los límites de ambos servicios juntos",
+      "fr": "Les limites des deux services ensemble",
+      "it": "I limiti di entrambi i servizi insieme"
+    }
+  },
+  {
+    "id": "pace",
+    "height": 220,
+    "glyph": "\uE9D2",
+    "name": { "en": "Week pace", "uk": "Темп тижня", "de": "Wochentempo", "es": "Ritmo semanal", "fr": "Rythme de la semaine", "it": "Ritmo settimanale" },
+    "description": {
+      "en": "Your weekly limit against an even pace, and when it would run out",
+      "uk": "Тижневий ліміт відносно рівного темпу і коли він закінчиться",
+      "de": "Dein Wochenlimit im Vergleich zu gleichmäßigem Tempo und wann es aufgebraucht wäre",
+      "es": "Tu límite semanal frente a un ritmo constante, y cuándo se agotaría",
+      "fr": "Votre limite hebdomadaire face à un rythme régulier, et quand elle serait épuisée",
+      "it": "Il limite settimanale rispetto a un ritmo costante, e quando si esaurirebbe"
+    }
+  }
+]

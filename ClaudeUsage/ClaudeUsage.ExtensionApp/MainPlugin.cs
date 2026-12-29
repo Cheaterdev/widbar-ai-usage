@@ -13,7 +13,9 @@ namespace ClaudeUsage.ExtensionApp;
 public sealed partial class MainPlugin :
     WidgetPluginBase,
     IConfigurableWidgetPlugin,
-    IWidgetFlyoutLifecycle
+    IWidgetFlyoutLifecycle,
+    IWidgetTileLifecycle,
+    IWidgetTileSettings
 {
     private Settings _settings = new();
     private UsageSnapshot? _snapshot;          // every computer: drives the gauges
@@ -29,8 +31,6 @@ public sealed partial class MainPlugin :
     private Task _refresh = Task.CompletedTask;
     private int _generation;
     private PlanResult? _plan;
-    private DateTime _planFetchedAt = DateTime.MinValue;
-    private bool _signingIn;
 
     public override string Id => "com.claudeusage.widget";
     public override string Name => "AI Usage";
@@ -108,7 +108,9 @@ public sealed partial class MainPlugin :
         _settings = Settings.FromJson(context.SettingsJson);
         ApplyThresholds(_settings);
         await base.InitializeAsync(context);
-        context.PreviewVisibilityChanged += OnPreviewVisibilityChanged;
+        UsageHub.Changed += OnUsageChanged;
+        if (context.IsBoardTile) LoadTileOptions();
+        else context.PreviewVisibilityChanged += OnPreviewVisibilityChanged;
     }
 
     public override UIElement? CreatePreviewContent()
@@ -144,34 +146,34 @@ public sealed partial class MainPlugin :
             _buckets = [];
             _weekStart = null;
             _filter = null;
-            if (previous.Provider != _settings.Provider || Provider.EstimatesMissingLimits)
-            {
-                _plan = null;
-                _planFetchedAt = DateTime.MinValue;
-            }
+            if (previous.Provider != _settings.Provider || Provider.EstimatesMissingLimits) _plan = null;
+            _services.Clear();
         }
-        if (_timer is not null) _timer.Interval = TimeSpan.FromMinutes(_settings.RefreshMinutes);
+        if (_timer is not null && Context?.IsBoardTile != true) _timer.Interval = TimeSpan.FromMinutes(_settings.RefreshMinutes);
         RebuildPreview();
         RenderFlyout();
+        RenderTile();
         _ = RefreshAsync();
     }
 
     public void OnFlyoutShown()
     {
         RenderFlyout();
-        _ = RefreshAsync();
+        _ = RefreshAsync(TimeSpan.FromSeconds(20));
     }
 
     public void OnFlyoutHidden() { }
 
     public override ValueTask DisposeAsync()
     {
+        UsageHub.Changed -= OnUsageChanged;
         if (Context is not null) Context.PreviewVisibilityChanged -= OnPreviewVisibilityChanged;
         _timer?.Stop();
         _timer = null;
         _previewRoot = null;
         _g1 = _g2 = _g3 = null;
         _flyoutRoot = null;
+        _tileRoot = null;
         return ValueTask.CompletedTask;
     }
 
@@ -190,50 +192,69 @@ public sealed partial class MainPlugin :
         }
     }
 
-    // Log parsing can touch many MB, so it runs off the UI thread; overlapping
-    // refreshes are dropped.
-    private Task RefreshAsync() => _refresh.IsCompleted ? _refresh = ReadAsync() : _refresh;
+    // A sign-in started or ended, maybe in another copy of the widget.
+    private void OnUsageChanged() => _dispatcher?.TryEnqueue(() =>
+    {
+        _generation++;
+        _ = RefreshAsync();
+    });
 
-    private async Task ReadAsync()
+    // Log parsing can touch many MB, so it runs off the UI thread; overlapping
+    // refreshes are dropped. maxAge: how old numbers another copy just read may be.
+    private Task RefreshAsync(TimeSpan? maxAge = null) => _refresh.IsCompleted ? _refresh = ReadAsync(maxAge) : _refresh;
+
+    private async Task ReadAsync(TimeSpan? maxAge = null)
     {
         var generation = _generation;
-        var provider = Provider;
         try
         {
-            var folder = _settings.FolderFor(provider.Id);
-            await provider.EnsurePricesAsync();
-            if (generation != _generation) return;
-            // Real plan limits: at most every 5 minutes, and never while a sign-in is open.
-            if (!_signingIn && DateTime.UtcNow - _planFetchedAt > TimeSpan.FromMinutes(Math.Max(5, _settings.RefreshMinutes)))
+            if (Context?.BoardElement is not null)
             {
-                var plan = await provider.FetchPlanAsync(folder);
-                if (generation != _generation) return;
-                _planFetchedAt = DateTime.UtcNow;
-                // A transient error keeps the last good numbers on screen.
-                if (plan.State != PlanState.Error || _plan?.State != PlanState.Ok) _plan = plan;
+                await ReadTileAsync(generation);
+                return;
             }
-            // The longer window (usually a week) started that many days before it resets.
-            var weekStart = _plan?.Limits?.WeekResets?.ToLocalTime().DateTime.AddDays(-_plan.Limits.WeekDays);
-            var sync = _settings.SyncFolder;
-            // With a shared folder, every service that has logs here is shared.
-            var others = new List<(IUsageProvider, string?)>();
-            if (!string.IsNullOrWhiteSpace(sync))
-                foreach (var other in Providers.All)
-                {
-                    var root = _settings.FolderFor(other.Id);
-                    if (other == provider || !Directory.Exists(root ?? other.DefaultRoot)) continue;
-                    await other.EnsurePricesAsync();
-                    others.Add((other, root));
-                }
-            var buckets = await Task.Run(() => UsageReader.ReadBuckets(provider, folder, sync, others));
-            if (generation != _generation) return;
-            _buckets = buckets;
-            _weekStart = weekStart;
-            Recompute();
+            if (!await ReadUsageAsync(generation, maxAge)) return;
             _dispatcher?.TryEnqueue(() => { if (Loc.Refresh()) RebuildPreview(); RenderPreview(); RenderFlyout(); });
         }
         catch { /* keep showing the last snapshot */ }
-        finally { if (generation != _generation) await ReadAsync(); }
+        finally { if (generation != _generation) await ReadAsync(maxAge); }
+    }
+
+    // The numbers of the service in Settings. False when the settings changed meanwhile.
+    private async Task<bool> ReadUsageAsync(int generation, TimeSpan? maxAge = null)
+    {
+        var data = await LoadAsync(Provider, maxAge);
+        if (generation != _generation) return false;
+        _plan = data.Plan ?? _plan;
+        _buckets = data.Buckets;
+        _weekStart = data.WeekStart;
+        Recompute();
+        return true;
+    }
+
+    private async Task<(PlanResult? Plan, List<Bucket> Buckets, DateTime? WeekStart)> LoadAsync(IUsageProvider provider, TimeSpan? maxAge = null)
+    {
+        var folder = _settings.FolderFor(provider.Id);
+        var sync = _settings.SyncFolder;
+        var refresh = TimeSpan.FromMinutes(_settings.RefreshMinutes);
+        await provider.EnsurePricesAsync();
+        // Real plan limits: at most every 5 minutes.
+        var plan = await UsageHub.PlanAsync(provider, folder, TimeSpan.FromMinutes(Math.Max(5, _settings.RefreshMinutes)));
+        // The longer window (usually a week) started that many days before it resets.
+        var weekStart = plan?.Limits?.WeekResets?.ToLocalTime().DateTime.AddDays(-plan.Limits.WeekDays);
+        // With a shared folder, every service that has logs here is shared.
+        var others = new List<(IUsageProvider, string?)>();
+        if (!string.IsNullOrWhiteSpace(sync))
+            foreach (var other in Providers.All)
+            {
+                var root = _settings.FolderFor(other.Id);
+                if (other == provider || !Directory.Exists(root ?? other.DefaultRoot)) continue;
+                await other.EnsurePricesAsync();
+                others.Add((other, root));
+            }
+        // A little less than the timer's interval, so a tick never finds its own last read still fresh.
+        var buckets = await UsageHub.BucketsAsync(provider, folder, sync, others, maxAge ?? refresh - TimeSpan.FromSeconds(10));
+        return (plan, buckets, weekStart);
     }
 
     private const string RepoUrl = "https://github.com/Cheaterdev/widbar-claude-usage";
@@ -268,15 +289,17 @@ public sealed partial class MainPlugin :
     // Real plan percentages for 5h and week when signed in, otherwise local
     // estimates against the token budgets. Today has no plan limit, so it is
     // always measured against the daily budget.
-    private (double Session, double Week, double Day)? Percents(Settings st)
+    private (double Session, double Week, double Day)? Percents(Settings st) => Percents(st, Provider, _snapshot, _plan);
+
+    private static (double Session, double Week, double Day)? Percents(Settings st, IUsageProvider provider, UsageSnapshot? snapshot, PlanResult? plan)
     {
-        if (_snapshot is null && _plan?.Limits is null) return null;
+        if (snapshot is null && plan?.Limits is null) return null;
         double session, week;
-        if (_plan?.Limits is { } pl)
+        if (plan?.Limits is { } pl)
         {
             session = pl.SessionPct;
             week = pl.WeekPct;
-            if (Provider.EstimatesMissingLimits && _snapshot is { } s)
+            if (provider.EstimatesMissingLimits && snapshot is { } s)
             {
                 if (!pl.HasSession) session = Percent(s.Last5Hours, st.SessionLimitM, st.IncludeCacheReads);
                 if (!pl.HasWeek) week = Percent(s.Last7Days, st.WeekLimitM, st.IncludeCacheReads);
@@ -284,11 +307,11 @@ public sealed partial class MainPlugin :
         }
         else
         {
-            session = Percent(_snapshot!.Last5Hours, st.SessionLimitM, st.IncludeCacheReads);
-            week = Percent(_snapshot.Last7Days, st.WeekLimitM, st.IncludeCacheReads);
+            session = Percent(snapshot!.Last5Hours, st.SessionLimitM, st.IncludeCacheReads);
+            week = Percent(snapshot.Last7Days, st.WeekLimitM, st.IncludeCacheReads);
         }
-        var day = TodayShare(out _, out _) is { } share ? share
-            : _snapshot is null ? 0 : Percent(_snapshot.Today, st.DayLimitM, st.IncludeCacheReads);
+        var day = TodayShare(snapshot, plan, out _, out _) is { } share ? share
+            : snapshot is null ? 0 : Percent(snapshot.Today, st.DayLimitM, st.IncludeCacheReads);
         return (session, week, day);
     }
 
@@ -296,10 +319,10 @@ public sealed partial class MainPlugin :
     // weekly percentage split by cost (tokens inside the current weekly window).
     // The ring shows that against today's allowance: what is left of the week right now,
     // spread over the days that remain. Null without a sign-in.
-    private double? TodayShare(out double weekPart, out double allowance)
+    private static double? TodayShare(UsageSnapshot? snapshot, PlanResult? plan, out double weekPart, out double allowance)
     {
         weekPart = 0; allowance = 0;
-        if (_plan?.Limits is not { WeekResets: { } reset } pl || _snapshot is not { WeekWindow: { } ww, TodayInWindow: { } tw }) return null;
+        if (plan?.Limits is not { WeekResets: { } reset } pl || snapshot is not { WeekWindow: { } ww, TodayInWindow: { } tw }) return null;
         var share = ww.Cost > 0 ? tw.Cost / ww.Cost : ww.Headline(false) > 0 ? (double)tw.Headline(false) / ww.Headline(false) : 0;
         weekPart = pl.WeekPct * Math.Clamp(share, 0, 1);
         var daysLeft = Math.Max(1, Math.Ceiling((reset - DateTimeOffset.Now).TotalDays));
@@ -314,13 +337,13 @@ public sealed partial class MainPlugin :
         ArcRing.CritAt = st.CritAt;
     }
 
-    private async Task SignInFlowAsync()
+    private async Task SignInFlowAsync(IUsageProvider? service = null)
     {
-        _signingIn = true;
+        var provider = service ?? Provider;
+        var signIn = UsageHub.SignInAsync(provider, _settings.FolderFor(provider.Id));
         RenderFlyout();
-        await Provider.SignInAsync(_settings.FolderFor(Provider.Id));
-        _signingIn = false;
-        _planFetchedAt = DateTime.MinValue;
+        RenderTile();
+        await signIn;
         await RefreshAsync();
     }
 
@@ -355,35 +378,7 @@ public sealed partial class MainPlugin :
         void Ring(int col, string label, double pct, string subtitle, Windows.UI.Color color,
                   DateTimeOffset? resets = null, TimeSpan window = default)
         {
-            var ring = new ArcRing(76, 8);
-            ring.SetValue(pct, color);
-            var center = new TextBlock
-            {
-                Text = $"{pct:0}%",
-                FontSize = 20,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            var dial = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
-            dial.Children.Add(ring);
-            dial.Children.Add(center);
-
-            var body = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center };
-            body.Children.Add(dial);
-            body.Children.Add(new TextBlock
-            {
-                Text = label, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 12,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
-                Foreground = new SolidColorBrush(ArcRing.Warn(color, pct)),
-            });
-            body.Children.Add(new TextBlock
-            {
-                Text = subtitle,
-                FontSize = 11, Opacity = 0.6, HorizontalAlignment = HorizontalAlignment.Center,
-                TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
-            });
+            var body = RingBody(label, pct, subtitle, color);
             if (resets is { } rs && window > TimeSpan.Zero && (_settings.ShowFlyoutTime || _settings.ShowPace))
             {
                 // Thin bar: how much of the limit window has already passed.
@@ -426,9 +421,7 @@ public sealed partial class MainPlugin :
         string Reset(DateTimeOffset? r)
         {
             if (r is not { } v || !_settings.ShowFlyoutTime) return "";
-            var local = v.ToLocalTime();
-            var when = local.Date == DateTime.Today ? local.ToString("t", Loc.Culture) : local.ToString("ddd", Loc.Culture) + " " + local.ToString("t", Loc.Culture);
-            return L("{0} left", Left(v)) + "\n" + L("Resets {0}", when);
+            return L("{0} left", Left(v)) + "\n" + L("Resets {0}", When(v));
         }
         if (_plan?.Limits is { } pl)
         {
@@ -441,7 +434,7 @@ public sealed partial class MainPlugin :
             Ring(0, L("5 hours"), Percent(s.Last5Hours, _settings.SessionLimitM), Local(s.Last5Hours, _settings.SessionLimitM), ArcRing.Coral);
             Ring(1, L("7 days"), Percent(s.Last7Days, _settings.WeekLimitM), Local(s.Last7Days, _settings.WeekLimitM), ArcRing.Blue);
         }
-        if (TodayShare(out var weekPart, out var allowance) is { } dayPct)
+        if (TodayShare(_snapshot, _plan, out var weekPart, out var allowance) is { } dayPct)
             Ring(2, L("Today"), dayPct, (_plan?.Limits?.WeekDays is { } span && span != 7
                 ? L("{0}% of {1}-day limit", $"{weekPart:0.#}", span) : L("{0}% of weekly limit", $"{weekPart:0.#}")) + "\n" + L("Allowance {0}% / day", $"{allowance:0.#}"), ArcRing.Teal);
         else
@@ -576,8 +569,8 @@ public sealed partial class MainPlugin :
             {
                 var btn = new Button
                 {
-                    Content = _signingIn ? L("Waiting for sign-in…") : L("Sign in to {0}", provider.Name),
-                    IsEnabled = !_signingIn && provider.ToolPath() is not null,
+                    Content = UsageHub.IsSigningIn(provider) ? L("Waiting for sign-in…") : L("Sign in to {0}", provider.Name),
+                    IsEnabled = !UsageHub.IsSigningIn(provider) && provider.ToolPath() is not null,
                 };
                 btn.Click += async (_, _) => await SignInFlowAsync();
                 p.Add(btn);
@@ -617,6 +610,56 @@ public sealed partial class MainPlugin :
             FontSize = 11, Opacity = 0.5, TextWrapping = TextWrapping.Wrap,
         });
     }
+
+    // "14:30" today, "Fri 14:30" on another day.
+    private static string When(DateTimeOffset at)
+    {
+        var local = at.ToLocalTime();
+        var time = local.ToString("t", Loc.Culture);
+        return local.Date == DateTime.Today ? time : local.ToString("ddd", Loc.Culture) + " " + time;
+    }
+
+    // A large ring with its percentage inside, and its name and a small note below.
+    private static StackPanel RingBody(string label, double pct, string subtitle, Windows.UI.Color color)
+    {
+        var body = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center };
+        body.Children.Add(Dial(pct, color));
+        body.Children.Add(RingLabel(label, pct, color));
+        body.Children.Add(RingNote(subtitle, 0.6));
+        return body;
+    }
+
+    private static Grid Dial(double pct, Windows.UI.Color color)
+    {
+        var ring = new ArcRing(76, 8);
+        ring.SetValue(pct, color);
+        var dial = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
+        dial.Children.Add(ring);
+        dial.Children.Add(new TextBlock
+        {
+            Text = $"{pct:0}%",
+            FontSize = 20,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        return dial;
+    }
+
+    private static TextBlock RingLabel(string text, double pct, Windows.UI.Color color) => new()
+    {
+        Text = text, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 12,
+        HorizontalAlignment = HorizontalAlignment.Center,
+        TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
+        Foreground = new SolidColorBrush(ArcRing.Warn(color, pct)),
+    };
+
+    private static TextBlock RingNote(string text, double opacity) => new()
+    {
+        Text = text,
+        FontSize = 11, Opacity = opacity, HorizontalAlignment = HorizontalAlignment.Center,
+        TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
+    };
 
     private static TextBlock SectionHeader(string text) =>
         new() { Text = text, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0) };

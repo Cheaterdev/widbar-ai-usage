@@ -205,8 +205,23 @@ public sealed partial class MainPlugin
         g.Children.Add(text);
 
         control.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(control, 2);
+        g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         g.Children.Add(control);
+
+        // In a narrow window a wide control goes below the text. Beside it, the text would
+        // get no width and wrap at every letter, which leaves a tall empty card.
+        void Place(double width)
+        {
+            var below = width < control.DesiredSize.Width + 180;
+            Grid.SetRow(control, below ? 1 : 0);
+            Grid.SetColumn(control, below ? 1 : 2);
+            Grid.SetColumnSpan(control, below ? 2 : 1);
+            control.HorizontalAlignment = below ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            control.Margin = new Thickness(0, below ? 8 : 0, 0, 0);
+        }
+        Place(double.MaxValue);
+        g.SizeChanged += (_, e) => Place(e.NewSize.Width);
 
         return new Border
         {
@@ -331,7 +346,8 @@ public sealed partial class MainPlugin
             page.Children[accountIndex + 1] = Row("", L("{0} account", pr.Name), "", signIn, out var status);
             async void UpdateAccount()
             {
-                var exe = pr.ToolPath();
+                if (status.Text.Length == 0) status.Text = L("Checking…");
+                var exe = await Task.Run(pr.ToolPath); // searches many folders
                 var state = _plan switch
                 {
                     { State: PlanState.Ok } => L("Signed in. Showing your real 5-hour and weekly limits."),
@@ -342,7 +358,7 @@ public sealed partial class MainPlugin
                 var offerInstall = exe is null && _plan?.State != PlanState.Ok;
                 if (offerInstall) state = L("{0} was not found on this computer. Install it to see your real plan limits.", pr.ToolName);
                 signIn.Content = offerInstall ? L("Get {0}", pr.ToolName) : _plan?.State == PlanState.Ok ? L("Sign in again") : L("Sign in");
-                signIn.IsEnabled = offerInstall || (exe is not null && !_signingIn);
+                signIn.IsEnabled = offerInstall || (exe is not null && !UsageHub.IsSigningIn(pr));
                 status.Text = state;
 
                 // Account name, read off the UI thread; shown above the status line.
@@ -422,7 +438,7 @@ public sealed partial class MainPlugin
             page.Children[folderIndex] = DataFolder(provider);
             Changed();
             ShowAccount(provider);
-            await _refresh;
+            await (Context?.BoardElement is null ? _refresh : ReadUsageAsync(_generation));
             ShowAccount(provider);
             RefreshPreview();
         };
@@ -468,6 +484,15 @@ public sealed partial class MainPlugin
             page.Children.Add(new TextBlock { Text = para, FontSize = 12, Opacity = 0.7, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 6) });
 
         RefreshPreview();
+        // A tile reads only what it shows itself, so its settings window asks for the rest.
+        async void ReadForTile()
+        {
+            try { if (!await ReadUsageAsync(_generation)) return; }
+            catch { return; }
+            ShowAccount(provider);
+            RefreshPreview();
+        }
+        if (Context?.BoardElement is not null) ReadForTile();
         return new ScrollViewer { Content = page };
     }
 

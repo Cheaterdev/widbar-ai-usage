@@ -174,6 +174,18 @@ internal static class Loc
         R("AI service", "Сервіс ШІ", "KI-Dienst", "Servicio de IA", "Service d'IA", "Servizio di IA");
         R("Which AI the widget shows usage for.", "Для якого ШІ віджет показує використання.",
             "Für welche KI das Widget die Nutzung anzeigt.", "De qué IA muestra el uso el widget.", "L'IA dont le widget affiche l'utilisation.", "Di quale IA il widget mostra l'utilizzo.");
+        // Desktop and board tiles
+        R("Same as the widget", "Як у віджеті", "Wie im Widget", "Igual que el widget", "Comme le widget", "Come il widget");
+        R("Estimates", "Оцінки", "Schätzungen", "Estimaciones", "Estimations", "Stime");
+        R("The pace needs your real weekly limit, which {0} has not reported.",
+            "Для темпу потрібен реальний тижневий ліміт, а {0} його ще не повідомив.",
+            "Das Tempo braucht dein echtes Wochenlimit, das {0} noch nicht gemeldet hat.",
+            "El ritmo necesita tu límite semanal real, que {0} aún no ha comunicado.",
+            "Le rythme nécessite votre limite hebdomadaire réelle, que {0} n'a pas encore communiquée.",
+            "Il ritmo richiede il limite settimanale reale, che {0} non ha ancora comunicato.");
+        R("Limit reached", "Ліміт вичерпано", "Limit erreicht", "Límite alcanzado", "Limite atteinte", "Limite raggiunto");
+        R("Full {0} at this pace", "Вичерпається {0}", "Bei diesem Tempo voll: {0}", "A este ritmo se agota: {0}", "À ce rythme, épuisée : {0}", "A questo ritmo finisce: {0}");
+        R("About {0}% at the reset", "Близько {0}% до скидання", "Etwa {0}% bei Zurücksetzung", "Alrededor del {0}% al restablecerse", "Environ {0}% à la réinitialisation", "Circa {0}% al reset");
         R("Service", "Сервіс", "Dienst", "Servicio", "Service", "Servizio");
         R("Read usage and limits from this AI tool on this computer.", "Читати використання й ліміти з цього інструмента ШІ на цьому комп'ютері.",
             "Nutzung und Limits aus diesem KI-Tool auf diesem Computer lesen.", "Leer el uso y los límites de esta herramienta de IA en este equipo.",

@@ -30,6 +30,16 @@ It can also show your OpenAI usage from [Codex](https://developers.openai.com/co
 - A bar chart of the last 7 days.
 - Usage by model over the last 30 days.
 
+**On the desktop**
+
+WidBar 1.4 and later can put widgets on the desktop, and on its widget board. Besides the whole flyout, AI Usage has three tiles made for it:
+
+- **Limits**: rings for your 5-hour limit, your weekly limit and today.
+- **Claude and Codex**: the limits of both services together, whichever one the taskbar shows.
+- **Week pace**: how your weekly limit was used so far against an even pace, and when it would run out if you go on like this.
+
+*Limits* and *Week pace* show the service from Settings. Use the gear on the tile to pick another one for that tile, for example one tile for Claude and one for Codex.
+
 ## Requirements
 
 - Windows 11
@@ -104,6 +114,7 @@ When more than one computer has reported usage, the flyout shows a picker (**All
 
 - **Real limits need sign-in.** Without it, the 5-hour and weekly rings compare your recent token use with the budgets you set in Settings. These are estimates, not your actual plan limits.
 - **The daily ring is not a Claude limit.** Claude has no daily limit. When you are signed in, this ring shows how much of *today's share of your weekly limit* you have used. The share is what is left of your week right now, divided by the days remaining, and today's part of your weekly percentage is estimated from your Claude Code usage. Without sign-in it compares today's tokens with the daily budget you set. Either way it is a personal gauge.
+- **The line in the Week pace tile is an estimate.** Your account reports only the current percentage. The tile spreads it over the week by the estimated cost of the usage in the logs. The projection assumes you go on at your average pace, and appears once about 5% of the period (8 hours of a week) has passed.
 - **Costs are estimates.** They are your tokens multiplied by Anthropic's published API prices, which are read from Anthropic's pricing page and refreshed once a day. This is what the same usage would cost on pay-as-you-go API pricing. It is **not** your bill: a Pro or Max subscription is a flat fee. OpenAI estimates work the same way, using OpenAI API prices from LiteLLM's public list; a ChatGPT subscription is also a flat fee.
 - **Claude Code usage only.** Token counts and costs come from Claude Code on this computer. Chats on claude.ai and usage on other computers are not included in them. The 5-hour and weekly percentages come from your account, so they count everything Claude counts.
 - **Codex usage only, for OpenAI.** Token counts and costs come from Codex's session logs. ChatGPT chats are not included. The limit percentages come from your account, through Codex.
@@ -117,7 +128,7 @@ The full policy is in [PRIVACY.md](PRIVACY.md). In short:
 - To get your real limits, the widget reads the sign-in token that Claude Code stores on your computer and sends it **only to Anthropic** (`api.anthropic.com`). The token is never written to a file, logged or shown.
 - Your account name and email, shown in Settings, are read from Claude Code's local files. They stay on your computer.
 - For Claude, the only other request is downloading Anthropic's public pricing page, to keep cost estimates accurate. It sends nothing about you.
-- With OpenAI selected, usage is read from Codex's local session logs (`.codex\sessions`) and limits are asked from Codex, which contacts OpenAI with its own sign-in. The widget never reads Codex's sign-in file. The widget's own only request is downloading LiteLLM's public price list from `raw.githubusercontent.com`, about once a day.
+- With OpenAI selected, or a **Claude and Codex** tile on your desktop or widget board, usage is read from Codex's local session logs (`.codex\sessions`) and limits are asked from Codex, which contacts OpenAI with its own sign-in. The widget never reads Codex's sign-in file. The widget's own only request is downloading LiteLLM's public price list from `raw.githubusercontent.com`, about once a day.
 - The widget has no analytics or telemetry.
 
 ## Troubleshooting

@@ -52,9 +52,11 @@ public static class UsageReader
     // merges in what other computers shared there. The services not on screen
     // are shared too, so other computers never see old numbers for them.
     public static List<Bucket> ReadBuckets(IUsageProvider provider, string? root, string? syncFolder = null,
-        IReadOnlyList<(IUsageProvider Provider, string? Root)>? others = null)
+        IReadOnlyList<(IUsageProvider Provider, string? Root)>? others = null,
+        Func<IUsageProvider, string?, List<Bucket>>? readLocal = null)
     {
-        var local = provider.ReadLocal(root);
+        readLocal ??= (p, r) => p.ReadLocal(r);
+        var local = readLocal(provider, root);
         var all = local;
         if (!string.IsNullOrWhiteSpace(syncFolder))
         {
@@ -65,7 +67,7 @@ public static class UsageReader
                 SyncStore.Write(provider, folder, local);
                 foreach (var (other, otherRoot) in others ?? [])
                 {
-                    try { SyncStore.Write(other, folder, other.ReadLocal(otherRoot)); }
+                    try { SyncStore.Write(other, folder, readLocal(other, otherRoot)); }
                     catch { /* must not hide the service on screen */ }
                 }
                 all = local.Concat(SyncStore.ReadOthers(provider, folder, DateTime.UtcNow.AddDays(-31))).ToList();
