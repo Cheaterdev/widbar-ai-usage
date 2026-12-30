@@ -1,4 +1,13 @@
-# AI Usage
+<p align="center">
+  <img src="assets/icon.png" alt="AI Usage icon" width="160">
+</p>
+
+<h1 align="center">AI Usage</h1>
+
+<p align="center">
+  <a href="https://github.com/Cheaterdev/widbar-ai-usage/actions/workflows/tests.yml"><img src="https://github.com/Cheaterdev/widbar-ai-usage/actions/workflows/tests.yml/badge.svg?branch=main" alt="Test status"></a>
+  <a href="https://github.com/Cheaterdev/widbar-ai-usage/actions/workflows/release.yml"><img src="https://github.com/Cheaterdev/widbar-ai-usage/actions/workflows/release.yml/badge.svg" alt="Release build status"></a>
+</p>
 
 See how much of your Claude or Codex limits you have used, right on your Windows 11 taskbar.
 
@@ -64,6 +73,14 @@ OpenAI cost estimates use [LiteLLM's public price list](https://github.com/Berri
 ## Adding another AI service
 
 Pull requests that add other AI providers are welcome. Implement `IUsageProvider` and add it to `Providers.All`, both in [UsageProvider.cs](ClaudeUsage/ClaudeUsage.ExtensionApp/UsageProvider.cs). `ClaudeProvider.cs` and `OpenAiProvider.cs` next to it are working examples. Please also say in the pull request what the provider reads from the computer and what it sends over the internet, so the privacy policy stays accurate.
+
+## Running the tests
+
+```
+dotnet test ClaudeUsage/ClaudeUsage.Tests
+```
+
+The tests use invented sample data, so they need no Claude or OpenAI account, and WidBar does not have to be installed. They run on GitHub for every pull request. Sign-in, live limits and how the widget looks have to be checked by hand.
 
 ## First-time setup: sign in
 
