@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests for everything that works without an account, a network or WidBar.
+       The logic files are compiled in directly, so no package has to be built
+       and internal members can be tested. Sample data in the tests is invented. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ClaudeUsage.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <App>..\ClaudeUsage.ExtensionApp\</App>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(App)ClaudeProvider.cs;$(App)CodexClient.cs;$(App)Loc.cs;$(App)OpenAiProvider.cs;$(App)PlanUsage.cs;$(App)SyncStore.cs;$(App)UsagePace.cs;$(App)UsageProvider.cs;$(App)UsageReader.cs" LinkBase="App" />
+    <!-- Read by the translation tests. -->
+    <None Include="$(App)*.cs;$(App)BoardElements.json" LinkBase="AppSource" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <!-- Same version as the app. -->
+    <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
+  </ItemGroup>
+
+</Project>

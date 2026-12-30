@@ -60,6 +60,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # A failing test stops the release before anything is built or published.
+      - name: Run the tests
+        run: dotnet test ClaudeUsage/ClaudeUsage.Tests -c Release
+
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
 

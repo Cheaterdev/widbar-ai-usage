@@ -6,6 +6,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ClaudeUsage.ExtensionApp", 
 EndProject
 Project("{C7167F0D-BC9F-4E6E-AFE1-012C56B48DB5}") = "ClaudeUsage (Package)", "ClaudeUsage (Package)\ClaudeUsage (Package).wapproj", "{EF3DA1B1-3C0F-48A7-B04E-E661B9C546C0}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ClaudeUsage.Tests", "ClaudeUsage.Tests\ClaudeUsage.Tests.csproj", "{5B0C7A52-3B1E-4C0B-9C57-6D3A2F4E8A11}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM64 = Debug|ARM64
@@ -34,6 +36,12 @@ Global
 		{EF3DA1B1-3C0F-48A7-B04E-E661B9C546C0}.Release|x64.ActiveCfg = Release|x64
 		{EF3DA1B1-3C0F-48A7-B04E-E661B9C546C0}.Release|x64.Build.0 = Release|x64
 		{EF3DA1B1-3C0F-48A7-B04E-E661B9C546C0}.Release|x64.Deploy.0 = Release|x64
+		{5B0C7A52-3B1E-4C0B-9C57-6D3A2F4E8A11}.Debug|ARM64.ActiveCfg = Debug|Any CPU
+		{5B0C7A52-3B1E-4C0B-9C57-6D3A2F4E8A11}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{5B0C7A52-3B1E-4C0B-9C57-6D3A2F4E8A11}.Debug|x64.Build.0 = Debug|Any CPU
+		{5B0C7A52-3B1E-4C0B-9C57-6D3A2F4E8A11}.Release|ARM64.ActiveCfg = Release|Any CPU
+		{5B0C7A52-3B1E-4C0B-9C57-6D3A2F4E8A11}.Release|x64.ActiveCfg = Release|Any CPU
+		{5B0C7A52-3B1E-4C0B-9C57-6D3A2F4E8A11}.Release|x64.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

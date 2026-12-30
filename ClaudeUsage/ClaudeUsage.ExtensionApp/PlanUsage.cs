@@ -230,19 +230,24 @@ public static class PlanUsage
 
             var body = await resp.Content.ReadAsStringAsync();
             SaveDump(body);
-            using var doc = JsonDocument.Parse(body);
-            var r = doc.RootElement;
-            var (sp, sr) = Window(r, "five_hour");
-            var (wp, wr) = Window(r, "seven_day");
-            var extra = ReadExtra(r);
-            if (sp is null && wp is null && extra is null)
-                return new PlanResult(PlanState.Error, Message: "Unexpected response");
-            return new PlanResult(PlanState.Ok, new PlanLimits(sp ?? 0, sr, wp ?? 0, wr, sp is not null, wp is not null, extra, ReadScoped(r)));
+            return ParseUsage(body);
         }
         catch (Exception ex)
         {
             return new PlanResult(PlanState.Error, Message: ex.GetType().Name);
         }
+    }
+
+    internal static PlanResult ParseUsage(string body)
+    {
+        using var doc = JsonDocument.Parse(body);
+        var r = doc.RootElement;
+        var (sp, sr) = Window(r, "five_hour");
+        var (wp, wr) = Window(r, "seven_day");
+        var extra = ReadExtra(r);
+        if (sp is null && wp is null && extra is null)
+            return new PlanResult(PlanState.Error, Message: "Unexpected response");
+        return new PlanResult(PlanState.Ok, new PlanLimits(sp ?? 0, sr, wp ?? 0, wr, sp is not null, wp is not null, extra, ReadScoped(r)));
     }
 
     // Keeps the last usage answer (percentages and limits only, no token) so the

@@ -210,7 +210,7 @@ public sealed class OpenAiProvider : IUsageProvider
 
     // Use the newest valid limits across sessions, skipping files older than that entry.
     // Compressed logs are always read: their date says nothing about their last entry.
-    private PlanResult ReadLimits(string? root)
+    internal PlanResult ReadLimits(string? root)
     {
         try
         {
@@ -331,7 +331,7 @@ internal static class OpenAiPricing
     private static readonly Regex Date = new(@"-\d{4}-\d{2}-\d{2}$", RegexOptions.Compiled);
 
     // Picks the OpenAI chat models out of LiteLLM's list.
-    private static Dictionary<string, ModelPrice> Parse(string json)
+    internal static Dictionary<string, ModelPrice> Parse(string json)
     {
         var map = new Dictionary<string, ModelPrice>(StringComparer.OrdinalIgnoreCase);
         using var doc = JsonDocument.Parse(json);

@@ -72,7 +72,7 @@ internal static class Loc
         return args.Length == 0 ? text : string.Format(Culture, text, args);
     }
 
-    private static readonly Dictionary<string, string[]> Table = Build();
+    internal static readonly Dictionary<string, string[]> Table = Build();
 
     private static Dictionary<string, string[]> Build()
     {

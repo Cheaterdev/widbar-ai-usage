@@ -118,7 +118,7 @@ internal static class CodexClient
     private static string? String(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
-    private static PlanLimits? ParseLimits(JsonElement result)
+    internal static PlanLimits? ParseLimits(JsonElement result)
     {
         if (!result.TryGetProperty("rateLimits", out var main) || main.ValueKind != JsonValueKind.Object) return null;
         var windows = new[] { Window(main, "primary"), Window(main, "secondary") };
